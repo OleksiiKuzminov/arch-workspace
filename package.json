@@ -1,0 +1,17 @@
+{
+  "name": "arch-workspace",
+  "private": true,
+  "type": "module",
+  "description": "Generic AI Solution Architect starter workspace",
+  "scripts": {
+    "lint-docs": "bash tools/lint-docs.sh",
+    "validate-catalog": "node tools/validate-catalog.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "yaml": "^2.9.1"
+  }
+}

@@ -1,0 +1,34 @@
+# Example shape only. Copy to catalog/<capability-id>.yaml and replace placeholders.
+id: <capability-id>
+name: <capability name>
+owner: <role>
+status: draft
+trigger: on-demand
+inputs:
+  - name: <input>
+    source: <system or human>
+    schema: <path to JSON schema or "free text">
+outputs:
+  - name: result
+    format: <file / record / link>
+external_calls:
+  - system: <system-id>
+    operation: <API / query / UI step>
+    access: read
+    auth: <pattern, no secrets>
+determinism: deterministic
+idempotent: true
+side_effects: none
+human_gates:
+  - when: <condition>
+    who: <role>
+    action: review
+evidence_and_audit:
+  - <what must be recorded>
+failure_modes:
+  - <timeout / missing data> -> <expected handling>
+runtime_needs:
+  network: []
+  tools: []
+  max_duration: <estimate>
+open_questions: []
