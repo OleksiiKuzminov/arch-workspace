@@ -1,0 +1,118 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.invalid/arch-workspace/catalog/schema.json",
+  "title": "Capability catalog entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "owner",
+    "status",
+    "trigger",
+    "inputs",
+    "outputs",
+    "external_calls",
+    "determinism",
+    "idempotent",
+    "side_effects",
+    "human_gates",
+    "evidence_and_audit",
+    "failure_modes",
+    "runtime_needs",
+    "open_questions"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "owner": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "reviewed", "ready", "retired"]
+    },
+    "trigger": {
+      "type": "string",
+      "enum": ["on-demand", "on-change", "scheduled"]
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "source", "schema"],
+        "properties": {
+          "name": { "type": "string" },
+          "source": { "type": "string" },
+          "schema": { "type": "string" }
+        }
+      }
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "format": { "type": "string" }
+        }
+      }
+    },
+    "external_calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["system", "operation", "access", "auth"],
+        "properties": {
+          "system": { "type": "string" },
+          "operation": { "type": "string" },
+          "access": { "type": "string", "enum": ["read", "write"] },
+          "auth": { "type": "string" }
+        }
+      }
+    },
+    "determinism": {
+      "type": "string",
+      "enum": ["deterministic", "llm-judged", "mixed"]
+    },
+    "idempotent": { "type": "boolean" },
+    "side_effects": { "type": "string" },
+    "human_gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["when", "who", "action"],
+        "properties": {
+          "when": { "type": "string" },
+          "who": { "type": "string" },
+          "action": { "type": "string", "enum": ["approve", "review", "sign-off"] }
+        }
+      }
+    },
+    "evidence_and_audit": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "failure_modes": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "runtime_needs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["network", "tools", "max_duration"],
+      "properties": {
+        "network": { "type": "array", "items": { "type": "string" } },
+        "tools": { "type": "array", "items": { "type": "string" } },
+        "max_duration": { "type": "string" }
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
