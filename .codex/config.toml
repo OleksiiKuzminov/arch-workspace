@@ -1,0 +1,3 @@
+# Project MCP for trusted Codex checkouts.
+# No servers are enabled in this starter. No secrets belong in this file.
+# Add [mcp_servers.<name>] tables later, using environment variables for tokens.
