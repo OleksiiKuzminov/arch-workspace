@@ -1,0 +1,15 @@
+---
+id: systems-index
+owner: unassigned
+status: draft
+last-reviewed: 2026-12-24
+---
+
+# Systems
+
+| Path | Purpose |
+| --- | --- |
+| [catalog.md](catalog.md) | System catalog table |
+| `<system-id>.md` | One system card per system, from [`templates/system-card.md`](../../templates/system-card.md) |
+
+No systems are listed in this starter.

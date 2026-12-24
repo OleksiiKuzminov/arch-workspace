@@ -1,0 +1,30 @@
+---
+id: glossary
+owner: unassigned
+status: draft
+last-reviewed: 2026-12-24
+---
+
+# Glossary
+
+| Term | Meaning |
+| --- | --- |
+| Workflow | A repeatable sequence of steps that produces an outcome |
+| System | A named application, service, data store, or SaaS product |
+| Integration | A contract between this project's tools and another system |
+| Capability | A documented unit of work that a person or later automation can perform |
+| Evidence | Artifacts that show a workflow step happened and what it produced |
+| Decision | An architectural choice with trade-offs, recorded as an ADR |
+| Fact | Something observed in a system or stated by an owner |
+| Proposal | A suggested change that is not yet decided |
+| Open question | An unknown that must not be filled in by guessing |
+
+## Classification
+
+This starter repository must stay free of internal or proprietary project details.
+
+Allowed here: generic structure, templates, skills, and clearly labeled placeholders or examples.
+
+Not allowed here unless a project owner later approves a different rule: real workflow steps from an internal process, real system inventories, credentials, personal data, or unpublished architecture.
+
+When a project copy of this starter is used for real work, keep secrets out of git and record only approved summaries.
