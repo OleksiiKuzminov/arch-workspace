@@ -45,6 +45,10 @@ For a new project, a context update or a health check, use [init-workspace](.age
 - Do not change files outside this workspace unless asked.
 - Follow the classification rule in `docs/glossary.md`.
 
+## Maintenance
+
+Use `workspace-health` before decisions and after cross-document changes. Keep review dates, approval and readiness under human control. See [maintenance](docs/maintenance.md).
+
 ## Analysis and decision authority
 
 - Label material statements as verified fact, owner report, assumption, proposal or `Open question:`. Cite the approved source and revision, or the reporting role and date. Track blocking questions in the register.

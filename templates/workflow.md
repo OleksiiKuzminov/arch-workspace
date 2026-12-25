@@ -6,6 +6,9 @@ last-reviewed: YYYY-MM-DD
 system_refs: []
 integration_refs: []
 decision_refs: []
+capability_refs: []
+requirement_refs: []
+review-interval-days: 90
 ---
 
 # <Workflow name>

@@ -5,6 +5,8 @@ status: draft
 last-reviewed: 2026-12-25
 source_refs: ["DEMO-1 revision 1"]
 workflow_refs: [release-check]
+requirement_refs: [req-review]
+review-interval-days: 90
 system_refs: [register]
 integration_refs: [register-read]
 decision_refs: [ADR-0001]

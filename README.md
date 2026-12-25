@@ -73,6 +73,10 @@ The conversation handles the interview and targeted updates. The local commands 
 
 For a read-only walkthrough, ask an agent to use `automation-readiness` on `examples/release-review/catalog/check-release.yaml`, identify the unresolved identity question and suggest one retest. Check which skills your client discovers before relying on them.
 
+## Maintenance
+
+See [workspace health](docs/maintenance.md) for automated reports, dependency tracking and safe repairs.
+
 ## Checks
 
 Use Node.js 24 to match CI. Install the locked dependencies including development tools.
