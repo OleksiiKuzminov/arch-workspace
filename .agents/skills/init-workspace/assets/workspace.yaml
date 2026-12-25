@@ -1,0 +1,26 @@
+# Project copy only. Use approved summaries and opaque source aliases.
+version: 1
+project:
+  name: null
+  phase: null
+  domain: null
+  objectives: []
+architect:
+  role: null
+  responsibilities: []
+  deliverables: []
+sources: []
+ai_tools: []
+architecture:
+  documentation: null
+  diagrams: null
+  decisions: null
+  runtime: null
+  stack: []
+governance:
+  external_access: null
+  human_approval_required: null
+priorities: []
+onboarding:
+  pending: [project, role, stakeholders, architecture, sources, tools, constraints, conventions, priorities]
+  skipped: []

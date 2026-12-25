@@ -3,41 +3,28 @@ id: <workflow-id>
 owner: unassigned
 status: draft
 last-reviewed: YYYY-MM-DD
+system_refs: []
+integration_refs: []
+decision_refs: []
 ---
 
-# <Workflow id>: <Workflow name>
+# <Workflow name>
 
-| Field | Value |
-| --- | --- |
-| Owner | |
-| Frequency / trigger | |
-| Systems involved | |
-| Status | draft / reviewed |
+## Purpose, scope and trigger
 
-## Purpose and scope
+## Sources and roles
 
-## Actors and roles
+## Current process
 
-## As-is steps
-
-| # | Step | Actor | System | Input | Output / evidence | Time |
+| Step | Actor | System ID | Input | Action | Output or evidence | Duration |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Example only: replace with a real step | | | | | |
 
-## Decision points and outcome criteria
+## Decision criteria, exceptions and escalation
 
-## Evidence requirements
+## Evidence and retention
 
-## Exceptions and escalations
-
-## Pain points and failure modes
-
-## Improvement potential
-
-Link: gap-analysis.md
-
-## Diagram
-
-See `workflow.mmd` (Mermaid).
+## Proposed changes and automation gaps
 
 ## Open questions
+
+<!-- For complex workflows, link evidence.md, gap-analysis.md or workflow.mmd as needed. -->

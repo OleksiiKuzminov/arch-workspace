@@ -2,13 +2,15 @@
 id: adr-index
 owner: unassigned
 status: draft
-last-reviewed: 2026-12-24
+last-reviewed: 2026-12-25
 ---
 
 # Architecture decision records
 
-| Id | Title | Status | Date |
-| --- | --- | --- | --- |
-| [ADR-0001](0001-record-architecture-decisions.md) | Record architecture decisions | proposed | 2026-12-24 |
+Use the [ADR template](../../templates/adr.md) with the next unused number. Keep proposed decisions separate from accepted ones.
 
-Start a new ADR from [`templates/adr.md`](../../templates/adr.md). Use the next unused number.
+<!-- generated:start -->
+| ID | Title | Owner | Status | Last reviewed |
+| --- | --- | --- | --- | --- |
+| [ADR-0001](0001-record-architecture-decisions.md) | ADR-0001: Record architecture decisions | unassigned | proposed | 2026-12-24 |
+<!-- generated:end -->

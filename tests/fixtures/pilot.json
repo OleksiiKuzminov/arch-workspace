@@ -1,0 +1,11 @@
+{
+  "status": "approved",
+  "source_refs": ["DEMO-1 revision 1", "Synthetic owner approval DEMO-2"],
+  "idempotent": true,
+  "runtime_needs": {"network": ["register"], "tools": ["adapter"], "max_duration": "5s"},
+  "external_calls": [{"system": "register", "operation": "read review", "access": "read", "auth": "workload identity"}],
+  "implementation": {"type": "adapter", "repository": "example/demo", "path": "check", "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+  "execution": {"mode": "unattended", "identity_type": "workload", "requires_interaction": false, "retry_safe": false},
+  "automation": {"readiness": "pilot-ready", "blockers": [], "prerequisites": ["Manual recovery on error"]},
+  "open_questions": []
+}

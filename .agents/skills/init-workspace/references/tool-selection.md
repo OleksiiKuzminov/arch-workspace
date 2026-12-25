@@ -1,0 +1,8 @@
+# Tool discovery and configuration
+
+1. Identify a task and the minimum capability needed. Inventory manifests, existing configuration keys and available client tools. A config file alone does not demonstrate a working connection.
+2. Prefer an existing approved integration. For missing capabilities, compare suitable built-in tools, skills, plugins or MCP servers. Check current vendor documentation for provenance, supported client, maintenance, permission scope and installation method. Use public product names only for external research. If unavailable, record the check as unverified.
+3. In `docs/tooling.md` record the task, tool and client, status, evidence or documentation link, minimum scope, risks, next verification and fallback. Use proposed, configured, verified, blocked or deferred. Only mark verified after an authorized smoke test. Never copy raw responses.
+4. Describe each proposed change, access scope and rollback before enabling it. Require explicit approval for each installation, server connection or access change. Respect organizational restrictions. Continue local documentation when approval is absent.
+5. For authorized changes, inspect the current client format. Edit only the named server entry in `.codex/config.toml`, `.agents/mcp_config.json` or `.cursor/mcp.json` as appropriate. Preserve unrelated settings. Use a supported credential reference, never a value. Avoid duplicate connections.
+6. Validate syntax, verify only the approved read operation and record the result. If it fails, revert only your own change when safe. Keep a manual fallback. Never expand permissions to force a successful test.

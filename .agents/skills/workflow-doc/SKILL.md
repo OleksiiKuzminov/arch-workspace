@@ -1,14 +1,11 @@
 ---
 name: workflow-doc
-description: Draft or update a project workflow document from notes or source docs, using the workflow, evidence, and gap-analysis templates plus a Mermaid diagram. Use when documenting how work is done today or how it should change. Don't use for system cards, integration contracts, or ADRs.
+description: Document a current or proposed workflow with optional evidence, automation gaps and diagrams.
 ---
 
-# Workflow doc
+# Workflow documentation
 
-1. Read `templates/workflow.md`, `templates/evidence.md`, and `templates/gap-analysis.md`.
-2. Write files under `docs/workflows/<workflow-id>/`: `workflow.md`, `evidence.md`, `gap-analysis.md`, and `workflow.mmd`.
-3. Keep front matter: `id`, `owner`, `status`, `last-reviewed`.
-4. Record only facts from the user or approved source docs. Mark unknowns as `Open question:`.
-5. Separate facts from proposals.
-6. Update `docs/workflows/README.md`.
-7. Do not invent owners, systems, or steps. Do not write secrets or personal data.
+1. Read `templates/workflow.md` and approved sources. Start with `docs/workflows/<id>/workflow.md`. Match the folder and ID, keep the metadata and cite source revisions.
+2. Describe current actors, trigger, evidence, decisions, exceptions and systems. Separate proposed changes and mark unknowns as `Open question:`. Use system and integration IDs in front matter.
+3. Add `evidence.md` or `gap-analysis.md` from its template only when detail justifies it. Link optional files. Use a Mermaid fence or nearby `workflow.mmd` when helpful.
+4. Keep secrets and personal data out. Run `npm run indexes` and `npm run check`.

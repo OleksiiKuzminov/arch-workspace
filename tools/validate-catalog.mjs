@@ -1,55 +1,71 @@
 #!/usr/bin/env node
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-import Ajv from "ajv";
-import { parse } from "yaml";
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv from 'ajv';
+import { parse } from 'yaml';
+import { read, files, validDate, project, catalogIndex, roots } from './project.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const catalogDir = path.join(root, "catalog");
-const schemaPath = path.join(catalogDir, "schema.json");
-
-const schema = JSON.parse(fs.readFileSync(schemaPath, "utf8"));
+process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const ajv = new Ajv({ allErrors: true, strict: true });
-const validate = ajv.compile(schema);
-
-const files = fs
-  .readdirSync(catalogDir)
-  .filter((name) => name.endsWith(".yaml") && name !== "catalog.yaml")
-  .sort();
-
-if (files.length === 0) {
-  console.log("catalog: no capability entries to validate");
-  process.exit(0);
+ajv.addFormat('date', validDate);
+const validate = ajv.compile(JSON.parse(read('catalog/schema.json')));
+const placeholder = /<[^>]+>|\b(?:unassigned|unnamed capability|replace-me|TBD|TODO)\b/i;
+function hasValue(value, pattern) {
+  if (typeof value === 'string') return pattern.test(value.trim());
+  return value !== null && typeof value === 'object' &&
+    Object.values(value).some(item => hasValue(item, pattern));
 }
 
+const write = process.argv.includes('--write');
 let failed = false;
-for (const name of files) {
-  const filePath = path.join(catalogDir, name);
-  let data;
-  try {
-    data = parse(fs.readFileSync(filePath, "utf8"));
-  } catch (error) {
-    failed = true;
-    console.error(`${name}: YAML parse error: ${error.message}`);
-    continue;
-  }
-  const ok = validate(data);
-  if (!ok) {
-    failed = true;
-    console.error(`${name}: schema validation failed`);
-    for (const err of validate.errors ?? []) {
-      console.error(`  ${err.instancePath || "/"} ${err.message}`);
-    }
-    continue;
-  }
-  const expected = name.replace(/\.yaml$/, "");
-  if (data.id !== expected) {
-    failed = true;
-    console.error(`${name}: id "${data.id}" does not match filename "${expected}"`);
-    continue;
-  }
-  console.log(`${name}: ok`);
-}
 
-process.exit(failed ? 1 : 0);
+for (const root of roots()) {
+  function report(file, message) {
+    failed = true;
+    console.error(path.join(root, file) + ': ' + message);
+  }
+  const { docs, refs, sync, local, absolute } = project(root, report, write);
+  const entries = [];
+  let invalid = false;
+  for (const file of files(absolute('catalog'))) {
+    const rel = local(file);
+    if (!/\.ya?ml$/i.test(file) || rel === 'catalog/catalog.yaml') continue;
+    if (!/^catalog\/[A-Za-z0-9_-]+\.yaml$/.test(rel)) {
+      report(rel, 'use catalog/<id>.yaml'); invalid = true; continue;
+    }
+    let data;
+    try { data = parse(read(file)); }
+    catch { report(rel, 'invalid YAML'); invalid = true; continue; }
+    if (!validate(data)) {
+      for (const err of validate.errors) report(rel, (err.instancePath || '/') + ' ' + err.message);
+      invalid = true; continue;
+    }
+    if (data.id !== path.basename(file, '.yaml') || data.id === 'replace-me') {
+      report(rel, 'use a unique id matching the filename'); invalid = true; continue;
+    }
+    refs(rel, data);
+    for (const call of data.external_calls) {
+      if (!data.system_refs.includes(call.system)) report(rel, 'external call missing from system_refs');
+    }
+    for (const id of data.integration_refs) {
+      const systems = docs.get(id)?.system_refs;
+      if (!Array.isArray(systems)) continue;
+      for (const system of systems) {
+        if (!data.system_refs.includes(system)) report(rel, 'integration system missing from system_refs');
+      }
+    }
+    if (['approved', 'reviewed'].includes(data.status) && hasValue(data, placeholder)) {
+      report(rel, 'replace unresolved placeholders before review');
+    }
+    if (data.automation.readiness.endsWith('-ready')) {
+      if (hasValue(data, /^(?:unknown|n\/a|pending)$/i)) report(rel, 'resolve unknowns before automation');
+      if (!/^[a-f0-9]{40}$|^sha256:[a-f0-9]{64}$/.test(data.implementation.revision)) {
+        report(rel, 'pin a full commit or artifact digest');
+      }
+    }
+    entries.push(data);
+  }
+  if (!invalid) sync('catalog/catalog.yaml', catalogIndex(entries));
+  console.log(root + ' — ' + docs.size + ' documents, ' + entries.length + ' capabilities');
+}
+if (failed) process.exitCode = 1;

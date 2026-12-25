@@ -26,3 +26,7 @@ last-reviewed: YYYY-MM-DD
 ## Open questions
 
 ## ADR links
+
+## Implementation handoff
+
+Link requirements and affected capabilities. Identify the delivery owner, dependencies, verification criteria, rollback trigger, fallback and decision owner.
