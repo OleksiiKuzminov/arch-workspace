@@ -69,7 +69,7 @@ test('collects inline open questions by location without copying their text', t 
 test('untouched starter has zero warnings or errors', t => {
   const { nodes, findings } = inspect('.', '2026-12-25');
   const started = fs.existsSync('workspace.yaml') ||
-    [...nodes.values()].some(n => n.kind && n.id !== 'ADR-0001');
+    [...nodes.values()].some(n => n.kind && !['0001-record-architecture-decisions.md', '0002-optional-documentation-viewer.md'].includes(path.basename(n.rel)));
   if (started) return t.skip('this copy holds project records');
   // Review dates move independently of this fixed date, so freshness has its own test.
   assert.deepEqual(

@@ -1,0 +1,42 @@
+name: Documentation viewer
+# Separate from the architecture checks, so those never install the viewer.
+on:
+  pull_request:
+    paths:
+      - 'viewer/**'
+      - 'tools/**'
+      - 'package*.json'
+      - '.github/workflows/viewer.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'viewer/**'
+      - 'tools/**'
+      - 'package*.json'
+      - '.github/workflows/viewer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - name: Build every page
+        # Project copies receive a viewer that was already built here.
+        if: hashFiles('workspace.yaml') == ''
+        run: |
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix viewer
+          npm run build --prefix viewer

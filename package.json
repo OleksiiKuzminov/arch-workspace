@@ -22,7 +22,8 @@
     "check:consistency": "node --import ./tools/setup.mjs tools/report.mjs consistency",
     "check:sources": "node --import ./tools/setup.mjs tools/check-sources.mjs",
     "workspace:upgrade": "node tools/upgrade.mjs",
-    "new": "node --import ./tools/setup.mjs tools/new.mjs"
+    "new": "node --import ./tools/setup.mjs tools/new.mjs",
+    "viewer": "node tools/viewer.mjs"
   },
   "engines": {
     "node": ">=22"

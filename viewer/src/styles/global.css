@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/onest";
+@import "./viewer.css";
+
+/* shadcn/ui components read these names. There is one theme for now, so the values sit on :root. */
+@custom-variant dark (&:is(.dark *));
+@custom-variant data-open (&:where([data-state="open"]));
+@custom-variant data-closed (&:where([data-state="closed"]));
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
+
+:root {
+  --background: #000;
+  --foreground: #f1f2f4;
+  --card: #0f1012;
+  --card-foreground: var(--foreground);
+  --popover: #000;
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: #000;
+  --secondary: #17191c;
+  --secondary-foreground: var(--foreground);
+  --muted: #17191c;
+  --muted-foreground: #8f949d;
+  --accent: #17191c;
+  --accent-foreground: var(--foreground);
+  --destructive: #f3a683;
+  --border: #26282c;
+  --input: #26282c;
+  --ring: #8ab8ff;
+  --radius: 0.875rem;
+  /* Blue is only for links and focus. Orange is only for what is open or overdue. */
+  --link: #8ab8ff;
+  --warn: #f3a683;
+  --edge: #6b7078;
+}
+
+@layer base { * { border-color: var(--border); } }
+
+@theme inline {
+  --font-sans: "Onest Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}

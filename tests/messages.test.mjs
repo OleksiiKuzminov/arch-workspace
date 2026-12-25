@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 function workspace(t, { installed = true } = {}) {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arch-messages-')));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const local = new Set(['.git', 'node_modules', 'reports', 'tests', 'examples'].map(name => path.resolve(name)));
+  const local = new Set(['.git', 'node_modules', 'viewer/node_modules', 'reports', 'tests', 'examples'].map(name => path.resolve(name)));
   fs.cpSync('.', dir, { recursive: true, verbatimSymlinks: true, filter: src => !local.has(path.resolve(src)) });
   // Keep the pages that link to left-out folders out of the way.
   fs.writeFileSync(path.join(dir, 'README.md'), '# Project\n\n## Guided onboarding\n');
@@ -35,7 +35,8 @@ test('every script that needs dependencies says how to install them', t => {
   const { script } = workspace(t, { installed: false });
   const { scripts } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   for (const [name, command] of Object.entries(scripts)) {
-    if (!command.startsWith('node ') || ['test', 'workspace:upgrade'].includes(name)) continue;
+    // The viewer installs what is missing by itself.
+    if (!command.startsWith('node ') || ['test', 'workspace:upgrade', 'viewer'].includes(name)) continue;
     const { status, log } = script(name);
     assert.equal(status, 1, name);
     assert.equal(log.trim(), 'Dependencies are missing. Run this first: npm ci --ignore-scripts', name);
