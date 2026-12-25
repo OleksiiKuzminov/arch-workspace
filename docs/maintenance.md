@@ -44,3 +44,5 @@ gh api repos/OWNER/REPOSITORY/rules/branches/main
 ```
 
 The rule requires the GitHub Actions check on an up-to-date branch. It does not configure reviewers. Keep other policies intact. To roll back, disable only this named ruleset in repository settings.
+
+See [knowledge synchronization](knowledge-sync.md) for tracked references, change detection and semantic review.

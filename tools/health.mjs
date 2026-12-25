@@ -1,3 +1,4 @@
+import { knowledge } from './knowledge.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import MarkdownIt from 'markdown-it';
@@ -130,7 +131,9 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
       }
     } catch { note('consistency','workspace.yaml','Check workspace configuration','error'); }
   }
-  return {root, nodes, edges, findings, note};
+  const result = {root, nodes, edges, findings, note};
+  knowledge(result);
+  return result;
 }
 
 export function graph(projects) {
