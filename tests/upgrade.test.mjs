@@ -212,7 +212,7 @@ test('files that only the project has never block an upgrade, whatever their nam
   assert.deepEqual(plan.conflicts,[]);
   assert.equal(plan.applied,true);
   for (const file of own) assert.equal(fs.readFileSync(path.join(opts.project,file),'utf8').trim(),'ours');
-  assert.equal(fs.readlinkSync(path.join(opts.project,'.claude/skills/notes')),'../../docs');
+  assert.equal(fs.readlinkSync(path.join(opts.project,'.claude/skills/notes')).replaceAll('\\','/'),'../../docs');
 });
 
 test('a project link in place of a starter file or folder is a named conflict',t=>{

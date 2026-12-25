@@ -7,12 +7,69 @@ import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const time = file => fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
 
+function existingFile(file) {
+  return file && fs.existsSync(file) ? fs.realpathSync.native(file) : null;
+}
+
+function npmCliBeside(binPath) {
+  if (!binPath) return null;
+  try {
+    const resolved = fs.realpathSync.native(binPath);
+    if (resolved.endsWith(`${path.sep}npm-cli.js`) || resolved.endsWith('/npm-cli.js')) return resolved;
+    return existingFile(path.join(path.dirname(resolved), 'node_modules', 'npm', 'bin', 'npm-cli.js'));
+  } catch {
+    return null;
+  }
+}
+
+function findOnPath(names) {
+  const pathEnv = process.env.PATH || process.env.Path || '';
+  for (const dir of pathEnv.split(path.delimiter)) {
+    if (!dir) continue;
+    for (const name of names) {
+      const candidate = path.join(dir, name);
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
+// Prefer the npm that launched this process, then the npm shipped with this Node install.
+function npmCli() {
+  const win = process.platform === 'win32';
+  const candidates = [
+    process.env.npm_execpath,
+    path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+    path.join(path.dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+    npmCliBeside(findOnPath(win ? ['npm.cmd', 'npm.exe', 'npm'] : ['npm']))
+  ];
+  for (const candidate of candidates) {
+    const found = existingFile(candidate);
+    if (found) return found;
+  }
+  return null;
+}
+
 // npm writes its own lock file last, so an older one means a missing, interrupted or outdated install.
 function install(folder) {
   const installed = time(path.join(folder, 'node_modules/.package-lock.json'));
   if (installed && installed >= time(path.join(folder, 'package-lock.json'))) return;
   console.log(folder === '.' ? 'Installing the workspace tools.' : 'Installing the viewer. This happens on first use and after an upgrade.');
-  const npm = spawnSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: folder, stdio: 'inherit', shell: process.platform === 'win32' });
+  const cli = npmCli();
+  if (!cli) {
+    console.error('npm is missing. Install Node.js 22 or newer, then run this command again.');
+    process.exit(1);
+  }
+  // Run npm through Node so Windows never has to spawn npm.cmd, and inherit stdio so install output stays visible when stdout is not a TTY.
+  const npm = spawnSync(process.execPath, [cli, 'ci', '--ignore-scripts', '--no-audit', '--no-fund'], {
+    cwd: folder,
+    stdio: 'inherit',
+    env: { ...process.env, npm_execpath: cli }
+  });
+  if (npm.error) {
+    console.error(npm.error.message);
+    process.exit(1);
+  }
   if (npm.status !== 0) process.exit(npm.status || 1);
 }
 install('.');
