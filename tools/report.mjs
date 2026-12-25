@@ -71,7 +71,7 @@ export function run(mode = 'health') {
     for (const key of affected(p.edges,seeds)) impact.push(file(p.nodes.get(key)));
     findings.push(...p.findings.filter(f => mode === 'health' || mode === f.category));
   }
-  const report = {today, checks, findings, impact};
+  const report = {today, checks, findings, impact: [...new Set(impact)]};
   if (mode === 'health') {
     storeReport('health.md',render(report));
     storeReport('health.json',JSON.stringify(report,null,2)+'\n');

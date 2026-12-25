@@ -63,7 +63,27 @@
     "source_refs": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/text"
+        "oneOf": [
+          {
+            "$ref": "#/definitions/text"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "revision"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/definitions/id"
+              },
+              "revision": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          }
+        ]
       },
       "uniqueItems": true
     },
@@ -399,6 +419,22 @@
         "$ref": "#/definitions/id"
       },
       "uniqueItems": true
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/definitions/text"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      }
     }
   },
   "definitions": {

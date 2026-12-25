@@ -1,0 +1,95 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import fs from 'node:fs';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { upgrade } from '../tools/upgrade.mjs';
+
+function git(dir,...args) {
+  return execFileSync('git',['-C',dir,'-c','user.name=Example','-c','user.email=test@example.invalid',
+    '-c','commit.gpgsign=false',...args],{encoding:'utf8'}).trim();
+}
+function put(dir,file,text) {
+  fs.mkdirSync(path.dirname(path.join(dir,file)),{recursive:true});
+  fs.writeFileSync(path.join(dir,file),text+'\n');
+}
+function commit(dir) {
+  git(dir,'add','.');
+  git(dir,'commit','-qm','fixture');
+  return git(dir,'rev-parse','HEAD');
+}
+function fixture(t) {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(),'starter-upgrade-'));
+  t.after(()=>fs.rmSync(parent,{recursive:true,force:true}));
+  const project = path.join(parent,'project'), repo = path.join(parent,'source');
+  for (const dir of [repo,project]) {
+    fs.mkdirSync(dir);
+    git(dir,'init','-q','-b','upgrade/test');
+    put(dir,'tools/example.mjs','original');
+    put(dir,'.gitignore','node_modules/');
+    put(dir,'docs/context.md',dir===project?'project-only':'starter');
+    put(dir,'.cursor/mcp.json',dir===project?'local settings':'empty');
+  }
+  commit(project);
+  const from = commit(repo);
+  put(repo,'tools/example.mjs','updated');
+  put(repo,'.gitignore','node_modules/\n/reports/');
+  put(repo,'templates/add.md','new');
+  put(repo,'docs/context.md','other context');
+  put(repo,'.cursor/mcp.json','other settings');
+  put(repo,'starter.json','{"name":"arch-workspace","version":"1.0.0"}');
+  const to = commit(repo);
+  return {project,repo,from,to};
+}
+
+test('preview is read-only, apply preserves project data, repeat is a no-op',t=>{
+  const opts = fixture(t);
+  const read = file=>fs.readFileSync(path.join(opts.project,file),'utf8').trim();
+  const preview=upgrade(opts);
+  assert.equal(preview.applied,false);
+  assert.equal(git(opts.project,'status','--porcelain'),'');
+  assert.equal(upgrade({...opts,apply:true}).applied,true);
+  assert.equal(read('tools/example.mjs'),'updated');
+  assert.equal(read('templates/add.md'),'new');
+  assert.match(read('.gitignore'),/reports/);
+  assert.equal(read('sources.yaml'),'sources: []');
+  assert.equal(read('docs/context.md'),'project-only');
+  assert.equal(read('.cursor/mcp.json'),'local settings');
+  assert.equal(JSON.parse(read('.workspace-base.json')).commit,opts.to);
+  commit(opts.project);
+  assert.deepEqual(upgrade({...opts,from:undefined,apply:true}).changes,[]);
+  assert.equal(git(opts.project,'status','--porcelain'),'');
+  assert.throws(()=>upgrade(opts),/Baseline conflict/);
+});
+
+test('local edits, dirty worktrees and deletion plans stop the whole upgrade',t=>{
+  const opts = fixture(t);
+  put(opts.project,'tools/example.mjs','local override');
+  assert.ok(upgrade({...opts,apply:true}).conflicts.includes('Project has uncommitted changes'));
+  commit(opts.project);
+  assert.deepEqual(upgrade({...opts,apply:true}).conflicts,['tools/example.mjs']);
+  fs.unlinkSync(path.join(opts.repo,'tools/example.mjs'));
+  opts.to = commit(opts.repo);
+  assert.ok(upgrade({...opts,apply:true}).conflicts.includes('tools/example.mjs'));
+  assert.ok(!fs.existsSync(path.join(opts.project,'starter.json')));
+  assert.equal(git(opts.project,'status','--porcelain'),'');
+});
+
+test('refuses floating revisions, reversed ancestry and writes on main',t=>{
+  const opts = fixture(t);
+  assert.throws(()=>upgrade({...opts,to:'main'}));
+  assert.throws(()=>upgrade({...opts,to:opts.from,from:opts.to}));
+  git(opts.project,'branch','-m','main');
+  assert.throws(()=>upgrade({...opts,apply:true}),/dedicated/);
+  assert.equal(git(opts.project,'status','--porcelain'),'');
+});
+
+test('preserves local registry and custom ignore entries',t=>{
+  const opts = fixture(t);
+  put(opts.project,'sources.yaml','sources: [] # owned by project');
+  put(opts.project,'.gitignore','custom/\n/reports/');
+  commit(opts.project);
+  assert.equal(upgrade({...opts,apply:true}).applied,true);
+  assert.equal(git(opts.project,'diff','--','sources.yaml','.gitignore'),'');
+});

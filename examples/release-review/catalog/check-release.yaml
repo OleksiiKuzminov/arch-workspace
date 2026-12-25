@@ -3,7 +3,8 @@ name: Review candidate build
 owner: Example release team
 status: draft
 last-reviewed: 2026-12-25
-source_refs: ["DEMO-1 revision 1"]
+source_refs: [{id: DEMO-1, revision: "1"}]
+facts: {register.review.access: read}
 workflow_refs: [release-check]
 requirement_refs: [req-review]
 review-interval-days: 90
