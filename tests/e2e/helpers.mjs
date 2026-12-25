@@ -62,20 +62,91 @@ export function linkNodeModules(target) {
   fs.symlinkSync(path.join(repoRoot, 'node_modules'), dest, 'junction');
 }
 
+function existingFile(file) {
+  return file && fs.existsSync(file) ? fs.realpathSync.native(file) : null;
+}
+
+function npmCliBeside(binPath) {
+  if (!binPath) return null;
+  try {
+    const resolved = fs.realpathSync.native(binPath);
+    if (resolved.endsWith(`${path.sep}npm-cli.js`) || resolved.endsWith('/npm-cli.js')) return resolved;
+    const beside = path.join(path.dirname(resolved), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+    return existingFile(beside);
+  } catch {
+    return null;
+  }
+}
+
+function findOnPath(names) {
+  const pathEnv = process.env.PATH || process.env.Path || '';
+  for (const dir of pathEnv.split(path.delimiter)) {
+    if (!dir) continue;
+    for (const name of names) {
+      const candidate = path.join(dir, name);
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
+function resolveNpmCli() {
+  const candidates = [
+    process.env.npm_execpath,
+    path.join(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+    path.join(path.dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+    npmCliBeside(findOnPath(isWin ? ['npm.cmd', 'npm.exe', 'npm'] : ['npm']))
+  ];
+  for (const candidate of candidates) {
+    const found = existingFile(candidate);
+    if (found) return found;
+  }
+  return null;
+}
+
+function quoteWinArg(value) {
+  const text = String(value);
+  if (!/[\s"]/u.test(text)) return text;
+  return `"${text.replace(/"/g, '\\"')}"`;
+}
+
+function npmInvocation(args) {
+  const cli = resolveNpmCli();
+  if (cli) {
+    return { command: process.execPath, args: [cli, ...args], shell: false };
+  }
+  if (isWin) {
+    return {
+      command: ['npm.cmd', ...args].map(quoteWinArg).join(' '),
+      args: [],
+      shell: true
+    };
+  }
+  return { command: 'npm', args, shell: false };
+}
+
+function npmEnv(extra) {
+  const cli = resolveNpmCli();
+  return {
+    ...process.env,
+    HEALTH_BASE: '',
+    ASTRO_TELEMETRY_DISABLED: '1',
+    npm_config_fund: 'false',
+    npm_config_audit: 'false',
+    ...(cli ? { npm_execpath: cli } : {}),
+    ...extra
+  };
+}
+
 export function npm(cwd, args, { env, timeout } = {}) {
-  const bin = isWin ? 'npm.cmd' : 'npm';
-  const result = spawnSync(bin, args, {
+  const invocation = npmInvocation(args);
+  const result = spawnSync(invocation.command, invocation.args, {
     cwd,
     encoding: 'utf8',
     timeout,
-    env: {
-      ...process.env,
-      HEALTH_BASE: '',
-      ASTRO_TELEMETRY_DISABLED: '1',
-      npm_config_fund: 'false',
-      npm_config_audit: 'false',
-      ...env
-    }
+    shell: invocation.shell,
+    windowsVerbatimArguments: invocation.shell,
+    env: npmEnv(env)
   });
   return {
     status: result.status,
@@ -403,11 +474,13 @@ export async function waitForHttp(url, timeoutMs = 180000) {
 }
 
 export function startViewer(project, port) {
-  const bin = isWin ? 'npm.cmd' : 'npm';
-  const child = spawn(bin, ['run', 'viewer', '--', '--no-open', '--port', String(port), '--host', '127.0.0.1'], {
+  const invocation = npmInvocation(['run', 'viewer', '--', '--no-open', '--port', String(port), '--host', '127.0.0.1']);
+  const child = spawn(invocation.command, invocation.args, {
     cwd: project,
-    env: { ...process.env, ASTRO_TELEMETRY_DISABLED: '1', HEALTH_BASE: '' },
+    env: npmEnv(),
     stdio: ['ignore', 'pipe', 'pipe'],
+    shell: invocation.shell,
+    windowsVerbatimArguments: invocation.shell,
     detached: !isWin
   });
   let log = '';
