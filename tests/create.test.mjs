@@ -47,7 +47,7 @@ test('creates a project that holds no starter-only files and passes its own chec
   const baseline = JSON.parse(read('.workspace-base.json'));
   assert.equal(baseline.commit, sha);
   assert.equal(baseline.version, JSON.parse(fs.readFileSync('starter.json', 'utf8')).version);
-  assert.match(read('README.md'), /^# Payments: phase 2\n/);
+  assert.match(read('README.md'), /^# Payments: phase 2\r?\n/);
   assert.equal(parse(read('workspace.yaml')).project.name, 'Payments: phase 2');
   assert.ok(fs.lstatSync(path.join(project, '.claude/skills/adr-writer')).isSymbolicLink());
 
@@ -103,7 +103,7 @@ test('accepts a freshly cloned empty repository as the target', { skip }, t => {
   git(base, 'init', '-q', '-b', 'main', project);
   const result = create(project);
   assert.equal(result.status, 0, result.log);
-  assert.match(fs.readFileSync(path.join(project, 'README.md'), 'utf8'), /^# cloned\n/);
+  assert.match(fs.readFileSync(path.join(project, 'README.md'), 'utf8'), /^# cloned\r?\n/);
 });
 
 test('npm run resolves a relative target from the folder it was typed in', { skip }, t => {

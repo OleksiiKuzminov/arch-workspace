@@ -64,7 +64,7 @@ test('unresolved merge conflicts are reported', t => {
   assert.equal(status, 1);
   assert.match(log, /docs\/notes\.md: unresolved merge conflict, line 9$/m);
   // Two people who add records change the same generated table. Regenerating it resolves that conflict.
-  edit('docs/systems/catalog.md', text => text.replace('<!-- generated:start -->\n', '<!-- generated:start -->\n<<<<<<< HEAD\n=======\n>>>>>>> other\n'));
+  edit('docs/systems/catalog.md', text => text.replace('<!-- generated:start -->', '<!-- generated:start -->\n<<<<<<< HEAD\n=======\n>>>>>>> other'));
   assert.match(script('lint-docs').log, /docs\/systems\/catalog\.md: unresolved merge conflict, line \d+, run npm run indexes/);
   assert.equal(script('indexes').status, 0);
   assert.doesNotMatch(script('lint-docs').log, /catalog\.md/);

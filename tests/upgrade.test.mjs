@@ -109,7 +109,7 @@ test('a file that lost its executable bit, as on Windows, is not a local change'
   opts.to = commit(opts.repo);
   assert.deepEqual(upgrade(opts).conflicts,[]);
   assert.equal(upgrade({...opts,apply:true}).applied,true);
-  assert.equal(fs.readFileSync(path.join(opts.project,'tools/example.mjs'),'utf8'),'newer\n');
+  assert.equal(fs.readFileSync(path.join(opts.project,'tools/example.mjs'),'utf8').trim(),'newer');
 });
 
 test('accepts a release tag and records its commit',t=>{
