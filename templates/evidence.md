@@ -22,3 +22,5 @@ Describe the location type only. Do not record credentials or personal data.
 ## Review or audit use
 
 ## Open questions
+
+List register IDs, and any question not already stated above.

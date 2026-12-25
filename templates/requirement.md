@@ -22,3 +22,5 @@ Given a defined starting state, what observable outcome, threshold and measureme
 ## Verification and exceptions
 
 ## Open questions
+
+List register IDs, and any question not already stated above.

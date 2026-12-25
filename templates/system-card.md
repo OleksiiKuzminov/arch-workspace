@@ -32,3 +32,5 @@ last-reviewed: YYYY-MM-DD
 ## Integration notes
 
 ## Open questions
+
+List register IDs, and any question not already stated above.
