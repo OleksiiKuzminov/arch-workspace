@@ -104,7 +104,7 @@ test('decision, design, spike and review scaffolds offer reference fields that l
   for (const [kind, fields] of Object.entries(expected)) {
     assert.equal(run('new', kind, kind + '-probe').status, 0);
     const file = path.join(dir, 'architecture', folders[kind] + kind + '-probe.md');
-    const text = fs.readFileSync(file, 'utf8');
+    const text = fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
     const meta = parse(text.split('---\n')[1]);
     assert.deepEqual(Object.keys(meta).filter(k => k.endsWith('_refs')), fields, kind);
     fs.writeFileSync(file, text.replace('requirement_refs: []', 'requirement_refs: [req-close]'));

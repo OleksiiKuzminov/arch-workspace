@@ -92,12 +92,17 @@ export function project(root, rawReport, write = false, pending = null) {
       const match = /^---\n([\s\S]*?)\n---\n/.exec(source);
       let meta;
       try { meta = match && parse(match[1], { maxAliasCount: 0 }); } catch { /* Report without echoing input. */ }
-      if (!meta || !['id','owner','status'].every(k => nonblank(meta[k])) ||
-          !idPattern.test(meta.id) || !validDate(meta['last-reviewed'])) {
-        report(rel, 'invalid front matter (id, owner, status, last-reviewed)');
+      if (!match) {
+        report(rel, 'invalid front matter, start the file with id, owner, status and last-reviewed between --- lines');
         continue;
       }
-      if (docs.has(meta.id)) report(rel, 'duplicate document id');
+      const wrong = !meta ? ['the YAML syntax'] : ['id', 'owner', 'status'].filter(k => !nonblank(meta[k]) || (k === 'id' && !idPattern.test(meta.id)));
+      if (meta && !validDate(meta['last-reviewed'])) wrong.push('last-reviewed (YYYY-MM-DD)');
+      if (wrong.length) {
+        report(rel, 'invalid front matter, check ' + wrong.join(', '));
+        continue;
+      }
+      if (docs.has(meta.id)) report(rel, 'duplicate document id ' + meta.id + ', also in ' + docs.get(meta.id).rel + '. Give one of them a new id');
       const kind = kindOf(rel);
       const allowed = statuses[kind] || statuses.document;
       if (!allowed.includes(meta.status)) report(rel, 'use a listed status: ' + allowed.join(', '));
@@ -129,7 +134,8 @@ export function project(root, rawReport, write = false, pending = null) {
       if (!Array.isArray(data[key])) { report(file, key + ' must be a list'); continue; }
       for (const id of data[key]) {
         const valid = kind === 'capability' ? capabilityIds.has(id) : docs.get(id)?.kind === kind;
-        if (!valid) report(file, 'unresolved ' + key);
+        // Name the ID only when it looks like one. Anything else could be pasted content.
+        if (!valid) report(file, 'unresolved ' + key + (idPattern.test(id) ? ' ' + id : ''));
       }
     }
   }

@@ -9,6 +9,19 @@ import { validateCatalog } from './validate-catalog.mjs';
 const ID_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
 const RESERVED = new Set(['README', 'catalog', 'replace-me']);
 
+const KINDS = ['system', 'integration', 'workflow', 'adr', 'requirement', 'spike', 'review', 'rfc', 'capability'];
+const USAGE = `Create a record from its template: npm run new -- <kind> <id> [--title "<title>"] [--owner "<role>"]
+
+Kinds: ${KINDS.join(', ')}
+
+  npm run new -- system crm --title "Customer database" --owner "Sales operations lead"
+  npm run new -- integration orders --system crm
+  npm run new -- workflow refund-request`;
+
+function slug(text) {
+  return String(text ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
 function humanize(slug) {
   const words = slug.replace(/[-_]+/g, ' ').trim();
   return words ? words[0].toUpperCase() + words.slice(1) : slug;
@@ -84,12 +97,13 @@ export function scaffold({
   updateIndexes = true
 }) {
   const normalizedKind = kind === 'decision' ? 'adr' : kind === 'design' ? 'rfc' : kind;
-  const supported = ['system', 'integration', 'workflow', 'adr', 'requirement', 'spike', 'review', 'rfc', 'capability'];
-  if (!supported.includes(normalizedKind)) {
-    throw Error('Choose a valid kind: ' + supported.join(', '));
+  if (!KINDS.includes(normalizedKind)) {
+    throw Error('Choose a valid kind: ' + KINDS.join(', '));
   }
   if (!id || !ID_RE.test(id) || RESERVED.has(id)) {
-    throw Error('Supply a valid identifier matching ' + ID_RE);
+    const hint = slug(id);
+    throw Error('Use letters, numbers, hyphens and underscores for the id' +
+      (hint && !RESERVED.has(hint) ? ', for example ' + hint : '') + '. Put the readable name in --title');
   }
   if (typeof owner !== 'string' || !owner.trim() || /[\r\n]/.test(owner)) {
     throw Error('Supply a valid single-line owner role');
@@ -112,7 +126,9 @@ export function scaffold({
   } else if (normalizedKind === 'integration') {
     const parentSystem = system || id;
     if (!ID_RE.test(parentSystem) || !fs.existsSync(path.join('docs/systems', parentSystem + '.md'))) {
-      throw Error('Create system card docs/systems/' + parentSystem + '.md before scaffolding its integration');
+      const name = ID_RE.test(parentSystem) ? parentSystem : '<system>';
+      throw Error('No system card called ' + name + '. Create it first: npm run new -- system ' + name +
+        (system ? '' : '\nIf the system exists under another id, name it: npm run new -- integration ' + id + ' --system <system>'));
     }
     if (system && id !== system) {
       recordId = id.startsWith(system + '-') ? id : `${system}-${id}`;
@@ -202,12 +218,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       options: {
         owner: { type: 'string' },
         title: { type: 'string' },
-        system: { type: 'string' }
+        system: { type: 'string' },
+        help: { type: 'boolean', short: 'h' }
       }
     });
-    const [kind, id] = positionals;
-    const created = scaffold({ kind, id, ...values });
-    console.log(`Created ${created.file} (${created.id})`);
+    const [kind, id, ...rest] = positionals;
+    const { help, ...options } = values;
+    if (help || !kind) console.log(USAGE);
+    else {
+      if (rest.length) throw Error('Supply one id. Quote a title or role that contains spaces');
+      const created = scaffold({ kind, id, ...options });
+      console.log(`Created ${created.file} (${created.id})`);
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

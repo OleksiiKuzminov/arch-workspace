@@ -85,7 +85,7 @@ export function loadProject(root, { today = new Date().toISOString().slice(0, 10
   };
   for (const n of nodes.values()) {
     if (n.kind === 'source') continue;
-    const source = n.kind === 'diagram' ? read(path.join(root, n.rel)) : '';
+    const source = n.kind === 'diagram' ? read(path.join(root, n.rel)).replaceAll('\r\n', '\n') : '';
     add({
       id: n.id, kind: n.kind ?? 'page', rel: n.rel, status: n.status, owner: n.owner, reviewed: n['last-reviewed'], due: n.due, data: n, source,
       title: n.kind === 'diagram' ? diagramTitle(n.rel, source) : String(n.title ?? n.name ?? n.id).replaceAll('`', '').replace(new RegExp('^' + n.id + ':\\s*', 'i'), '')

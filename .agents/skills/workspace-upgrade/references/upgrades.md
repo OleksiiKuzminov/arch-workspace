@@ -4,13 +4,15 @@ The [starter manifest](../../../../starter.json) identifies the framework releas
 
 ## Preview
 
-Use an approved local Git checkout of the starter with both commits available. No network request, installation, login or merge is performed. From the project root, give the full commit SHA of the reviewed target. `git -C ../arch-workspace rev-parse 'v2.0.0^{commit}'` prints the SHA of a release.
+Use an approved local Git checkout of the starter with both commits available. No network request, installation, login or merge is performed. First get the reviewed release in the starter folder. Then preview the upgrade from the project root.
 
 ```bash
-node ../arch-workspace/tools/upgrade.mjs --repo ../arch-workspace --to REVIEWED_SHA
+git -C ../arch-workspace fetch --tags
+git -C ../arch-workspace checkout v2.1.0
+node ../arch-workspace/tools/upgrade.mjs --repo ../arch-workspace --to v2.1.0
 ```
 
-This runs the helper from the starter checkout, so check out the reviewed target there first. The project's own `npm run workspace:upgrade` takes the same arguments but may be older than the target. A project made with `npm run workspace:create` already records its starting commit in `.workspace-base.json`. For any other copy add `--from ORIGINAL_SHA` the first time. Use the exact original starter revision. If it is unknown, establish the baseline with the owner before upgrading.
+`--to` takes a release tag or a full commit SHA. The project records the commit. This runs the helper from the starter checkout, which must be at the reviewed target. The project's own `npm run workspace:upgrade` takes the same arguments but may be older than the target. A project made with `npm run workspace:create` already records its starting commit in `.workspace-base.json`. For any other copy add `--from ORIGINAL_SHA` the first time. Use the exact original starter revision. If it is unknown, establish the baseline with the owner before upgrading.
 
 The preview compares original and candidate Git blobs with your project's committed versions. It includes shared skills (including `.claude/skills/` links), tests, tools, the documentation viewer, templates, the fictional example, CI, package files, schemas, AGENTS.md, CLAUDE.md and the manifest. Paths listed under `omitted` in the baseline record were left out when the project was created and are skipped. The shared ignore file adds the reports exclusion. If your ignore file has custom edits, add any newly introduced starter ignore lines (such as `/reports/`), commit the change and preview again. A missing source registry is seeded with an empty list. Existing registries are never replaced. The project's README.md, its records, MCP settings, custom catalogs, project instructions, source pins, ADRs and review dates are outside its scope. Inspect other changes manually with `git diff --stat ORIGINAL_SHA REVIEWED_SHA` in the starter checkout.
 

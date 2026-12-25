@@ -176,9 +176,8 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
       };
       compare('docs/plan.md',ids('docs/plan.md'),ws.priorities);
       compare('docs/sources.md',ids('docs/sources.md').sort(),ws.sources.map(s=>s.id).sort());
-      for (const topic of ws.onboarding.pending) {
-        if (id.test(topic)) note('onboarding','workspace.yaml','Resume topic ' + topic,'info');
-      }
+      const pending = ws.onboarding.pending.filter(topic => id.test(topic));
+      if (pending.length) note('onboarding','workspace.yaml','Ask init-workspace to continue with: ' + pending.join(', '),'info');
       const ctx = docs.get('context');
       for (const key of ['name','phase','domain']) {
         if (ctx?.project?.[key] != null && ctx.project[key] !== ws.project[key]) {

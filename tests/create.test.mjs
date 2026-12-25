@@ -15,7 +15,7 @@ function starter(t) {
   const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arch-create-')));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const repo = path.join(base, 'starter');
-  const local = new Set(['.git', 'node_modules', 'reports'].map(name => path.resolve(name)));
+  const local = new Set(['.git', 'node_modules', 'viewer/node_modules', 'reports'].map(name => path.resolve(name)));
   fs.cpSync('.', repo, { recursive: true, verbatimSymlinks: true, filter: src => !local.has(path.resolve(src)) });
   const git = (dir, ...args) => execFileSync('git', ['-C', dir, '-c', 'user.name=Test',
     '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...args],
@@ -47,7 +47,7 @@ test('creates a project that holds no starter-only files and passes its own chec
   const baseline = JSON.parse(read('.workspace-base.json'));
   assert.equal(baseline.commit, sha);
   assert.equal(baseline.version, JSON.parse(fs.readFileSync('starter.json', 'utf8')).version);
-  assert.match(read('README.md'), /^# Payments: phase 2\n/);
+  assert.match(read('README.md'), /^# Payments: phase 2\r?\n/);
   assert.equal(parse(read('workspace.yaml')).project.name, 'Payments: phase 2');
   assert.ok(fs.lstatSync(path.join(project, '.claude/skills/adr-writer')).isSymbolicLink());
 
@@ -77,13 +77,33 @@ test('a new project is only asked to review its own pages', { skip }, t => {
   assert.ok(due('2099-01-01').some(f => f.file.endsWith('docs/glossary.md')));
 });
 
+test('a downloaded ZIP and a request for help get instructions', { skip }, t => {
+  const { base, repo, create } = starter(t);
+  const help = create('--help');
+  assert.equal(help.status, 0);
+  assert.match(help.log, /npm run workspace:create -- \.\.\/my-project --name/);
+  const made = create(path.join(base, 'pay ments'));
+  assert.ok(made.log.includes('cd "' + path.join(base, 'pay ments') + '"'), made.log);
+  assert.match(made.log, /git init -b main/);
+  fs.rmSync(path.join(repo, '.git'), { recursive: true });
+  assert.match(create(path.join(base, 'payments')).log, /ZIP.*git clone/s);
+});
+
+test('skill links work when Git does not create symlinks, as on Windows', { skip }, t => {
+  const { base, repo, create } = starter(t);
+  execFileSync('git', ['-C', repo, 'config', 'core.symlinks', 'false']);
+  const { status, log } = create(path.join(base, 'payments'));
+  assert.equal(status, 0, log);
+  assert.match(fs.readFileSync(path.join(base, 'payments/.claude/skills/adr-writer/SKILL.md'), 'utf8'), /name: adr-writer/);
+});
+
 test('accepts a freshly cloned empty repository as the target', { skip }, t => {
   const { base, git, create } = starter(t);
   const project = path.join(base, 'cloned');
   git(base, 'init', '-q', '-b', 'main', project);
   const result = create(project);
   assert.equal(result.status, 0, result.log);
-  assert.match(fs.readFileSync(path.join(project, 'README.md'), 'utf8'), /^# cloned\n/);
+  assert.match(fs.readFileSync(path.join(project, 'README.md'), 'utf8'), /^# cloned\r?\n/);
 });
 
 test('npm run resolves a relative target from the folder it was typed in', { skip }, t => {
@@ -100,7 +120,7 @@ test('refuses unsafe targets and leaves them untouched', { skip }, t => {
   const used = path.join(base, 'used');
   fs.mkdirSync(used);
   fs.writeFileSync(path.join(used, 'notes.md'), 'mine');
-  assert.match(create(used).log, /not empty/);
+  assert.match(create(used).log, /not empty.*notes\.md.*new folder/s);
   assert.deepEqual(fs.readdirSync(used), ['notes.md']);
   assert.match(create(path.join(repo, 'inner')).log, /outside the starter/);
   assert.equal(fs.existsSync(path.join(repo, 'inner')), false);
@@ -120,6 +140,10 @@ test('refuses to create a project from a project copy', { skip }, t => {
   commit(repo, 'looks like a copy');
   const project = path.join(base, 'payments');
   assert.match(create(project).log, /Run this from the starter/);
+  // A person may have run workspace:init in the starter itself.
+  fs.rmSync(path.join(repo, '.workspace-base.json'));
+  fs.writeFileSync(path.join(repo, 'workspace.yaml'), 'version: 1\n');
+  assert.match(create(project).log, /workspace\.yaml.*workspace:init/s);
   assert.equal(fs.existsSync(project), false);
 });
 
