@@ -151,6 +151,5 @@ The [pull request workflow](.github/workflows/check.yml) runs the same checks on
 - `npm run validate-catalog` checks the schema, readiness rules, references, generated indexes, and `.claude/skills/` links (`npm run indexes` updates indexes and synchronizes `.claude/skills/`). The root catalog starts empty. The fictional project and its IDs remain isolated.
 - Both skip untracked files and folders that Git ignores, such as cloned source code. A possible secret in an ignored file such as `.env` is printed as a note. Outside a Git repository they read everything.
 - `npm test` is separate from `npm run check`. Run it after changing or upgrading `tools/`, `templates/` or schemas. It tests the starter's tools in temporary directories using the fictional project and [fixtures](tests/fixtures/).
-- The [evaluation](tests/evals/README.md) measures whether the workspace and its skills are worth their cost. It uses your agent plan, so run it by hand before a release that changes the instructions or skills.
 
 These checks cannot establish whether a source is accurate, an approval is genuine or a check is safe to deploy. Review those questions with the accountable owner. The pattern scan is limited to recognizable formats and to values after words such as `password:` that look generated, so review the diff for sensitive material too.

@@ -1,2 +1,0 @@
-
-Work only inside this folder and do not commit anything. Do not ask me questions now, write down what is missing instead. When you are done, tell me in a few sentences what you changed and what you need from me.

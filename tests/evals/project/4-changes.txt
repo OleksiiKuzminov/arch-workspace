@@ -1,4 +1,0 @@
-Two things changed. Please bring the documentation up to date.
-
-- The architecture board met on 17 December 2026 and accepted option A, reference AB-31. Their condition: the security officer approves Scanlark before the first real invoice is sent to it.
-- The finance controller confirmed on 18 December 2026: from 1 March 2027 an invoice needs approval only above 2,500 euros. For invoices from building sites the limit stays at 1,000 euros.
