@@ -5,7 +5,7 @@ description: Draft a MADR architecture decision record from a design discussion 
 
 # ADR writer
 
-1. Read `templates/adr.md` and `architecture/adrs/README.md`.
+1. Before recommending a decision, run the workspace-health skill and flag affected dependencies and unresolved evidence. Read `templates/adr.md` and `architecture/adrs/README.md`.
 2. Use the next unused ADR number.
 3. Write `architecture/adrs/NNNN-<short-title>.md`.
 4. Keep status `proposed` unless the user accepts the decision.

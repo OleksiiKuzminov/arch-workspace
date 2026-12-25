@@ -388,6 +388,17 @@
         "$ref": "#/definitions/text"
       },
       "uniqueItems": true
+    },
+    "review-interval-days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "requirement_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
     }
   },
   "definitions": {

@@ -5,6 +5,7 @@ status: draft
 last-reviewed: 2026-12-25
 system_refs: [register]
 integration_refs: [register-read]
+capability_refs: [check-release]
 ---
 
 # Review a release candidate

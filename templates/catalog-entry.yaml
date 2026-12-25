@@ -6,6 +6,8 @@ status: draft
 last-reviewed: null
 source_refs: []
 workflow_refs: []
+requirement_refs: []
+review-interval-days: 90
 system_refs: []
 integration_refs: []
 decision_refs: []

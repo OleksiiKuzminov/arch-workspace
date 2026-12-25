@@ -7,7 +7,7 @@ export function files(dir) {
   const paths = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
-    if (entry.isDirectory() && !['.git', 'node_modules'].includes(entry.name)) paths.push(...files(file));
+    if (entry.isDirectory() && !['.git', 'node_modules', 'reports'].includes(entry.name)) paths.push(...files(file));
     if (entry.isFile()) paths.push(file);
   }
   return paths.sort();

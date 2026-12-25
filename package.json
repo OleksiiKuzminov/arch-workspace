@@ -6,12 +6,19 @@
   "scripts": {
     "lint-docs": "node tools/lint-docs.mjs",
     "validate-catalog": "node tools/validate-catalog.mjs",
-    "check": "npm run lint-docs && npm run validate-workspace && npm run validate-catalog && npm test",
+    "check": "npm run health && npm test",
     "indexes": "node tools/validate-catalog.mjs --write",
     "test": "node --test tests/*.test.mjs",
     "workspace:init": "node tools/workspace.mjs init",
     "workspace:doctor": "node tools/workspace.mjs doctor",
-    "validate-workspace": "node tools/workspace.mjs validate"
+    "validate-workspace": "node tools/workspace.mjs validate",
+    "health": "node tools/report.mjs",
+    "fix": "npm run indexes && npm run graph",
+    "graph": "node tools/report.mjs graph",
+    "check:references": "node tools/report.mjs references",
+    "check:freshness": "node tools/report.mjs freshness",
+    "check:orphans": "node tools/report.mjs orphans",
+    "check:consistency": "node tools/report.mjs consistency"
   },
   "engines": {
     "node": ">=18"

@@ -1,0 +1,84 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { roots } from './project.mjs';
+import { affected, graph, inspect, slash } from './health.mjs';
+
+export function storeReport(name, content) {
+  const dir = 'reports';
+  fs.mkdirSync(dir,{recursive:true});
+  const out = path.join(dir,name);
+  if (!fs.lstatSync(dir).isDirectory() || fs.lstatSync(out,{throwIfNoEntry:false})?.isSymbolicLink()) {
+    throw Error('Refusing to write through a linked report path');
+  }
+  fs.writeFileSync(out,content);
+}
+
+const safe = value => String(value).replace(/[^\p{L}\p{N} ._:/,-]/gu,' ').slice(0,200);
+export function link(file) {
+  const repo = process.env.GITHUB_REPOSITORY, sha = process.env.GITHUB_SHA;
+  const prefix = repo && sha ? 'https://github.com/'+repo+'/blob/'+sha+'/' : '../';
+  return '['+safe(file)+']('+prefix+file.split('/').map(encodeURIComponent).join('/')+')';
+}
+
+export function render(report) {
+  const {today, findings, impact, checks} = report;
+  const lines = ['# Workspace health · '+today,'',
+    '| Check | Result |','| --- | --- |',
+    ...Object.entries(checks).map(([name,value])=>'| '+name+' | '+value+' |'),
+    '', '| Category | Severity | Record | Owner | Action |','| --- | --- | --- | --- | --- |'];
+  for (const f of findings) lines.push('| '+[f.category,f.severity,link(f.file),safe(f.owner),safe(f.message)].join(' | ')+' |');
+  if (!findings.length) lines.push('| All evaluated records | Clear | | | |');
+  lines.push('','## Changed records and potential dependents','');
+  for (const file of impact) lines.push('- '+link(file));
+  if (!impact.length) lines.push('No matched records or no comparison requested.');
+  lines.push('','The graph covers declared references and local document links. Review unstructured claims separately.');
+  return lines.join('\n')+'\n';
+}
+
+function comparison() {
+  const sha = process.env.HEALTH_BASE;
+  if (!sha || /^0+$/.test(sha)) return [];
+  if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Expected a full base commit');
+  return execFileSync('git',['diff','--name-only','--no-renames','-z',sha,'HEAD'],{encoding:'utf8'}).split('\0').filter(Boolean);
+}
+
+export function run(mode = 'health') {
+  process.chdir(fileURLToPath(new URL('../',import.meta.url)));
+  const today = new Date().toISOString().slice(0,10);
+  const checks = {}, findings = [], impact = [];
+  if (mode === 'health') {
+    for (const task of ['lint-docs','workspace','validate-catalog']) {
+      const args = ['tools/'+task+'.mjs'];
+      if (task === 'workspace') args.push('validate');
+      const result = spawnSync(process.execPath,args,{stdio:'inherit'});
+      checks[task] = result.status === 0 ? 'passed' : 'failed';
+    }
+    if (checks['lint-docs'] === 'failed') {
+      // Do not publish document content when a secret or invalid markup was detected.
+      storeReport('health.md', '# Workspace health\n\nDocument validation failed. Inspect the redacted check log before publishing results.\n');
+      process.exitCode = 1;
+      return;
+    }
+  }
+  const projects = roots().map(root => inspect(root,today));
+  if (mode === 'graph' || mode === 'health') storeReport('dependencies.mmd',graph(projects));
+  const changed = comparison();
+  for (const p of projects) {
+    const file = n => slash(path.join(p.root,n.rel));
+    const seeds = [...p.nodes.values()].filter(n=>changed.includes(file(n))).map(n=>n.id);
+    for (const key of affected(p.edges,seeds)) impact.push(file(p.nodes.get(key)));
+    findings.push(...p.findings.filter(f => mode === 'health' || mode === f.category));
+  }
+  const report = {today, checks, findings, impact};
+  if (mode === 'health') {
+    storeReport('health.md',render(report));
+    storeReport('health.json',JSON.stringify(report,null,2)+'\n');
+    console.log('See reports/health.md, health.json and dependencies.mmd');
+  }
+  for (const f of findings) console.log([f.severity,f.category,safe(f.file),safe(f.message)].join(' | '));
+  if (findings.some(f=>f.severity==='error') || Object.values(checks).includes('failed')) process.exitCode = 1;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run(process.argv[2]);
