@@ -53,13 +53,13 @@ When a request matches a row, read `.agents/skills/<name>/SKILL.md` and follow i
 ## Conventions
 
 - Record each fact in one place and link to it. The table in `init-workspace` says where.
-
 - One document per workflow, system, integration, capability, or decision. Link; do not copy.
 - Start from `templates/`. Keep front matter: `id`, `owner`, `status`, `last-reviewed`.
 - Document `status` is `draft`, `reviewed`, `approved`, `rejected`, `superseded` or `retired`. ADRs use `proposed`, `accepted`, `rejected`, `deprecated` or `superseded`.
 - Diagrams as Mermaid (`.mmd` or fenced `mermaid` blocks) next to the doc.
 - Mark unknowns as `Open question:` instead of guessing. Write each one once: in the [register](docs/open-questions.md) when it blocks a decision or a work item, otherwise next to what it concerns. Elsewhere give only its register ID.
 - When one source covers a whole section or table, cite it once at the top.
+- Keep a record short enough to review in a few minutes. Do not restate what a linked record says. Delete a template section that has nothing to say.
 - Separate facts (observed or told by an owner) from proposals.
 
 ## Hard rules
