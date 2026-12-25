@@ -58,7 +58,12 @@ test('creates a project that holds no starter-only files and passes its own chec
 });
 
 test('a new project is only asked to review its own pages', { skip }, t => {
-  const { base, create } = starter(t);
+  const { base, repo, commit, create } = starter(t);
+  for (const page of ['docs/context.md', 'docs/open-questions.md', 'docs/glossary.md']) {
+    const file = path.join(repo, page);
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^last-reviewed: .*$/m, 'last-reviewed: 2020-01-01'));
+  }
+  commit(repo, 'an old starter');
   const project = path.join(base, 'payments');
   assert.equal(create(project).status, 0);
   const due = day => inspect(project, day).findings.filter(f => f.category === 'freshness');
