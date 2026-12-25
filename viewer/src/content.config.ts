@@ -11,7 +11,7 @@ const workspace: Loader = {
   async load({ store, config, watcher, logger }) {
     const base = config.base.endsWith('/') ? config.base : config.base + '/';
     const sync = () => {
-      const projects = loadWorkspaces({ base });
+      const projects = loadWorkspaces({ base, github: process.env.VIEWER_GITHUB_URL });
       store.clear();
       for (const project of projects) store.set({ id: project.home, data: project });
     };

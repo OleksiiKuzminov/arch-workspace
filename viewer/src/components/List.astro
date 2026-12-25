@@ -1,4 +1,5 @@
 ---
+import { fileLink } from '../lib/files.mjs';
 import { HEALTH, KINDS } from '../lib/kinds.mjs';
 import { brief, type Project, type Row } from '../lib/types';
 import Layout from './Layout.astro';
@@ -26,7 +27,7 @@ const findings = path === 'health' ? [...project.health].sort((a, b) => weight(a
           const record = f.record ? project.records[f.record] : null;
           return (
             <article class="row plain">
-              {record ? <a class="t" href={record.href}>{record.title}</a> : <a class="t" href="#" data-open={f.file}>{f.file}</a>}
+              {record ? <a class="t" href={record.href}>{record.title}</a> : <a class="t" {...fileLink(project.github, f.file)}>{f.file}</a>}
               <span class:list={['w', { late: f.severity !== 'info' }]}>{{ error: 'Must fix', warning: 'Check', info: 'Follow up' }[f.severity]}</span>
               <p>{f.message}</p>
               <div class="m"><span>{f.category}</span><span>{f.owner}</span></div>
