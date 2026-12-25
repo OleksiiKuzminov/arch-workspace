@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
+import { parse } from 'yaml';
+import { inspect } from '../tools/health.mjs';
 
 function setup(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arch-new-'));
@@ -86,4 +88,27 @@ test('scaffolds records from templates, auto-numbers ADRs, updates indexes, and 
   assert.equal(lint.status, 0, lint.stdout + lint.stderr);
   const cat = run('validate-catalog');
   assert.equal(cat.status, 0, cat.stdout + cat.stderr);
+});
+
+test('decision, design, spike and review scaffolds offer reference fields that link the record', t => {
+  const { dir, run } = setup(t);
+  assert.equal(run('new', 'requirement', 'req-close').status, 0);
+  const expected = {
+    adr: ['requirement_refs', 'system_refs', 'spike_refs', 'design_refs', 'review_refs'],
+    rfc: ['requirement_refs', 'spike_refs', 'workflow_refs', 'system_refs', 'integration_refs',
+      'capability_refs', 'decision_refs'],
+    spike: ['requirement_refs', 'system_refs', 'integration_refs'],
+    review: ['design_refs', 'requirement_refs', 'decision_refs']
+  };
+  const folders = { adr: 'adrs/0001-', rfc: 'design/', spike: 'spikes/', review: 'reviews/' };
+  for (const [kind, fields] of Object.entries(expected)) {
+    assert.equal(run('new', kind, kind + '-probe').status, 0);
+    const file = path.join(dir, 'architecture', folders[kind] + kind + '-probe.md');
+    const text = fs.readFileSync(file, 'utf8');
+    const meta = parse(text.split('---\n')[1]);
+    assert.deepEqual(Object.keys(meta).filter(k => k.endsWith('_refs')), fields, kind);
+    fs.writeFileSync(file, text.replace('requirement_refs: []', 'requirement_refs: [req-close]'));
+  }
+  const { findings } = inspect(dir, new Date().toISOString().slice(0, 10));
+  assert.deepEqual(findings.filter(f => ['orphans', 'references'].includes(f.category)), []);
 });

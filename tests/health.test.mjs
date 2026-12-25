@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { inspect, graph, affected } from '../tools/health.mjs';
+import { catalogIndex } from '../tools/project.mjs';
 
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'workspace-health-'));
@@ -45,14 +46,20 @@ test('reports orphan, invalid capability dependency, unanswered question and pla
   }
 });
 
-test('root starter has zero warnings or errors and flags unlinked standalone .mmd diagrams as orphans', t => {
-  const rootHealth = inspect('.', '2026-12-25');
+test('untouched starter has zero warnings or errors', t => {
+  const { nodes, findings } = inspect('.', '2026-12-25');
+  const started = fs.existsSync('workspace.yaml') ||
+    [...nodes.values()].some(n => n.kind && n.id !== 'ADR-0001');
+  if (started) return t.skip('this copy holds project records');
+  // Review dates move independently of this fixed date, so freshness has its own test.
   assert.deepEqual(
-    rootHealth.findings.filter(f => f.severity === 'error' || f.severity === 'warning'),
+    findings.filter(f => f.category !== 'freshness' && f.severity !== 'info'),
     [],
     'clean root starter must emit zero errors or warnings'
   );
+});
 
+test('flags unlinked standalone .mmd diagrams as orphans', t => {
   const dir = fixture(t);
   fs.mkdirSync(path.join(dir, 'architecture/diagrams'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'architecture/diagrams/orphan-view.mmd'), 'flowchart LR\n  A --> B\n');
@@ -78,13 +85,14 @@ test('root starter has zero warnings or errors and flags unlinked standalone .mm
   );
 });
 
-test('failed health checks never leave previous passing JSON or graph reports in place', t => {
+// A small workspace of its own, so these tests do not depend on records at the repository root.
+function workspace(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'workspace-report-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   for (const entry of [
     'tools',
+    'package.json',
     'catalog/schema.json',
-    'catalog/catalog.yaml',
     'examples/release-review',
     'workspace.schema.json',
     '.agents/skills/init-workspace/assets'
@@ -96,6 +104,7 @@ test('failed health checks never leave previous passing JSON or graph reports in
     fs.writeFileSync(path.join(dir, file), content);
   };
   put('AGENTS.md', '# Agents\n');
+  put('catalog/catalog.yaml', catalogIndex([]));
   for (const id of ['context', 'open-questions']) {
     put(`docs/${id}.md`, `---\nid: ${id}\nowner: team\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# ${id}\n`);
   }
@@ -115,7 +124,27 @@ test('failed health checks never leave previous passing JSON or graph reports in
     );
   }
   fs.symlinkSync(path.resolve('node_modules'), path.join(dir, 'node_modules'), 'junction');
+  return { dir, put };
+}
 
+test('project check passes once the project has its own records', t => {
+  const { dir, put } = workspace(t);
+  // Guard first. Running the starter's tests from here would call this test again.
+  const { scripts } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+  assert.doesNotMatch(scripts.check, /\btest\b/, 'project check must not run the starter tests');
+  put('docs/systems/crm.md',
+    '---\nid: crm\nowner: team\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# CRM\n');
+  const npm = (...args) => spawnSync('npm', ['run', '-s', ...args], {
+    cwd: dir, encoding: 'utf8', shell: process.platform === 'win32', env: { ...process.env, HEALTH_BASE: '' }
+  });
+  assert.equal(npm('indexes').status, 0);
+  const result = npm('check');
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /orphans \| docs\/systems\/crm\.md/);
+});
+
+test('failed health checks never leave previous passing JSON or graph reports in place', t => {
+  const { dir } = workspace(t);
   const runHealth = (env = {}) =>
     spawnSync(process.execPath, ['tools/report.mjs'], {
       cwd: dir,
