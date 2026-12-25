@@ -15,7 +15,7 @@ function starter(t) {
   const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'arch-create-')));
   t.after(() => fs.rmSync(base, { recursive: true, force: true }));
   const repo = path.join(base, 'starter');
-  const local = new Set(['.git', 'node_modules', 'reports'].map(name => path.resolve(name)));
+  const local = new Set(['.git', 'node_modules', 'viewer/node_modules', 'reports'].map(name => path.resolve(name)));
   fs.cpSync('.', repo, { recursive: true, verbatimSymlinks: true, filter: src => !local.has(path.resolve(src)) });
   const git = (dir, ...args) => execFileSync('git', ['-C', dir, '-c', 'user.name=Test',
     '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...args],

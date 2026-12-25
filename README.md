@@ -41,6 +41,7 @@ The command copies the committed starter files to a new or empty folder and adds
 | [`architecture/`](architecture/README.md) | ADRs and later design docs |
 | [`.agents/skills/`](.agents/skills/) | Canonical shared Agent Skills (linked into [`.claude/skills/`](.claude/skills/) for Claude Code) |
 | [`tools/`](tools/) | Local lint and catalog checks |
+| [`viewer/`](viewer/README.md) | Optional site for reading the records on your computer |
 
 ## Open in each tool
 
@@ -99,6 +100,14 @@ The conversation handles the interview and targeted updates. The local commands 
 | Review changes before merging | `impact-analysis`, `docs-review` |
 
 For a read-only walkthrough, ask an agent to use `automation-readiness` on `examples/release-review/catalog/check-release.yaml`, identify the unresolved identity question and suggest one retest. Check which skills your client discovers before relying on them.
+
+## Read the records in a browser
+
+```bash
+npm run viewer
+```
+
+This starts the optional [documentation viewer](viewer/README.md) on your computer and opens it. It has search, links in both directions, reviews due, open questions and an "Open in editor" button. It never changes a file. The first start installs the viewer's own packages. The checks and new projects do not need them.
 
 ## Maintenance
 

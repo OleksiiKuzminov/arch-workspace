@@ -24,6 +24,7 @@ For a new project, a context update or a setup check, use [init-workspace](.agen
 - `architecture/design/` — design docs, added only when a real project needs them
 - `templates/` — start every new document from a template. `npm run new -- <kind> <id>` copies it and updates the indexes
 - `tools/` — lint and catalog validation
+- `viewer/` — optional local site for reading the records, started with `npm run viewer`
 - `.agents/skills/` — canonical shared skills for Claude Code (linked via `.claude/skills/`), Codex, Antigravity, and Grok Build
 
 ## Conventions

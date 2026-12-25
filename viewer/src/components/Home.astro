@@ -1,0 +1,16 @@
+---
+import { brief, type Project } from '../lib/types';
+import HomeFeed from './HomeFeed';
+import Layout from './Layout.astro';
+import ProjectPicker from './ProjectPicker';
+
+const { project, all } = Astro.props as { project: Project; all: { name: string; home: string }[] };
+const records = Object.fromEntries(Object.values(project.records).map(r => [r.id, brief(r)]));
+---
+<Layout project={project} all={all} title={project.name} at="">
+  <div class="col">
+    <h1 class="home-name">{project.name}</h1>
+    {all.length > 1 && <div class="home-pick"><ProjectPicker projects={all} home={project.home} /></div>}
+    <HomeFeed client:load records={records} feeds={project.feeds} index={project.home + 'search.json'} />
+  </div>
+</Layout>

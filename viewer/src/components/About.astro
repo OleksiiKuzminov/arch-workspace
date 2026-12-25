@@ -1,0 +1,30 @@
+---
+import { sayDate } from '../lib/date.mjs';
+import { brief, type Project, type Rec } from '../lib/types';
+import { Mark } from './Mark';
+import { RecordLink } from './Rows';
+
+const { project, record: r, contents = false } = Astro.props as { project: Project; record: Rec; contents?: boolean };
+const question = r.kind === 'question';
+const lists = [
+  { name: 'Open questions', ids: r.questions.filter(id => project.records[id].status === 'open') },
+  { name: 'Answered questions', ids: r.questions.filter(id => project.records[id].status !== 'open') },
+  { name: 'Links to', ids: r.links },
+  { name: question ? 'Affects' : 'Linked from', ids: r.from }
+].filter(l => l.ids.length);
+const facts = r.statusName || r.owner || r.reviewed || r.sources.length > 0; // A diagram file has none.
+---
+{facts && <div class="sec">
+  <h2>{r.kindName}</h2>
+  <dl>
+    {r.statusName && <><dt>Status</dt><dd><Mark status={r.status} />{r.statusName}</dd></>}
+    {r.owner && <><dt>Owner</dt><dd>{r.owner}</dd></>}
+    {r.reviewed && <><dt>Reviewed</dt><dd>{sayDate(String(r.reviewed), project.today)}</dd></>}
+    {r.due && <><dt>Next review</dt><dd class:list={{ late: r.late }}>{sayDate(r.due, project.today)}{r.late && ', overdue'}</dd></>}
+    {r.sources.length > 0 && <><dt>Sources</dt><dd>{r.sources.map(s => s.id + (s.revision ? `, revision ${s.revision.slice(0, 12)}` : '')).join('; ')}</dd></>}
+  </dl>
+</div>}
+{contents && r.headings.length > 1 && (
+  <div class="sec"><h2>On this page</h2><nav class="toc" aria-label="On this page">{r.headings.map(h => <a href={'#' + h.id}>{h.title}</a>)}</nav></div>
+)}
+{lists.map(l => <div class="sec"><h2>{l.name}</h2><div class="stackl">{l.ids.map(id => <RecordLink record={brief(project.records[id])} />)}</div></div>)}
