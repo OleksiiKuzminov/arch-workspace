@@ -130,8 +130,8 @@ Merging to main is not a release. To publish one:
 
 ```bash
 git switch main && git pull --ff-only
-git tag -a v2.1.1 -m "Starter 2.1.1"
-git push origin v2.1.1
+git tag -a v2.2.0 -m "Starter 2.2.0"
+git push origin v2.2.0
 ```
 
 ## Checks

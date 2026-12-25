@@ -8,8 +8,8 @@ Use an approved local Git checkout of the starter with both commits available. N
 
 ```bash
 git -C ../arch-workspace fetch --tags
-git -C ../arch-workspace checkout v2.1.1
-node ../arch-workspace/tools/upgrade.mjs --repo ../arch-workspace --to v2.1.1
+git -C ../arch-workspace checkout v2.2.0
+node ../arch-workspace/tools/upgrade.mjs --repo ../arch-workspace --to v2.2.0
 ```
 
 `--to` takes a release tag or a full commit SHA. The project records the commit. This runs the helper from the starter checkout, which must be at the reviewed target. The project's own `npm run workspace:upgrade` takes the same arguments but may be older than the target. A project made with `npm run workspace:create` already records its starting commit in `.workspace-base.json`. For any other copy add `--from ORIGINAL_SHA` the first time. Use the exact original starter revision. If it is unknown, establish the baseline with the owner before upgrading.
@@ -23,6 +23,15 @@ On a clean upgrade branch, review the candidate diff and dependency changes firs
 Exit 2 reports conflicts, including local customizations and proposed deletions. The helper applies none of the plan in that case. Resolve manually on a branch by comparing all three versions. Keep local additions. If a reconciliation must be completed manually, record the new reviewed commit and manifest version in the baseline file only after review and tests. Exit 1 indicates an invalid invocation or failed check.
 
 After reviewing new code, use `npm ci --ignore-scripts`, `npm run fix`, `npm run workspace:doctor` and `npm run check`. Run `npm test` in the starter checkout at the target commit, or in the copy if it still has `tests/`. Inspect the final diff with owners, especially workflow permissions and schema migrations. Open a PR for review. Roll back by reverting the upgrade commit including its baseline record.
+
+## Copies made before 2.2.0
+
+New projects start with a summary of the goal, latest decisions, next steps and open questions in `README.md`. An upgrade never changes your README. To get the summary, add these two lines where you want it and run `npm run indexes`:
+
+```html
+<!-- generated:start -->
+<!-- generated:end -->
+```
 
 ## Copies made before 2.0.0
 

@@ -9,5 +9,6 @@ description: Draft a MADR architecture decision record from a design discussion 
 2. Use the next unused ADR number.
 3. Write `architecture/adrs/NNNN-<short-title>.md`. List the IDs of the evidence it rests on in the reference fields.
 4. Keep status `proposed` unless the user accepts the decision.
-5. Run `npm run indexes` and `npm run check`.
-6. Do not invent deciders or outcomes the user did not state.
+5. When the decision is accepted, update what it settles in the same turn: plan items, open questions, the next decision in `docs/context.md` and the proposed changes in the workflow.
+6. Run `npm run indexes` and `npm run check`.
+7. Do not invent deciders or outcomes the user did not state.
