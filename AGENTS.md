@@ -59,7 +59,7 @@ When a request matches a row, read `.agents/skills/<name>/SKILL.md` and follow i
 - Diagrams as Mermaid (`.mmd` or fenced `mermaid` blocks) next to the doc.
 - Mark unknowns as `Open question:` instead of guessing. Write each one once: in the [register](docs/open-questions.md) when it blocks a decision or a work item, otherwise next to what it concerns. Elsewhere give only its register ID.
 - When one source covers a whole section or table, cite it once at the top.
-- Keep a record short enough to review in a few minutes. Do not restate what a linked record says. Delete a template section that has nothing to say.
+- Keep a record short enough to review in a few minutes. Do not restate what a linked record says, including its status. Delete a template section that has nothing to say.
 - Separate facts (observed or told by an owner) from proposals.
 
 ## Hard rules
