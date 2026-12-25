@@ -40,27 +40,36 @@ function readBlobs(dir, oids) {
   return map;
 }
 
+function entries(dir,ref) {
+  return git(dir,['ls-tree','-rz','--full-tree',ref]).toString().split('\0').filter(Boolean).map(row => {
+    const [mode,type,oid] = row.slice(0,row.indexOf('\t')).split(' ');
+    return {mode,type,oid,name:row.slice(row.indexOf('\t')+1)};
+  });
+}
+
+// What the project has committed. It is only compared with the starter's files, so any name or type is fine here.
+function committed(dir) {
+  return new Map(entries(dir,'HEAD').map(({mode,type,oid,name}) =>
+    [name,type === 'blob' && mode !== '120000' ? 'file:'+oid : mode+':'+oid]));
+}
+
 function inventory(dir,ref) {
   const result = new Map();
   const skillLinks = [];
-  const raw = git(dir,['ls-tree','-rz','--full-tree',ref]).toString();
-  for (const row of raw.split('\0').filter(Boolean)) {
-    const [mode,type,oid] = row.slice(0,row.indexOf('\t')).split(' ');
-    const name = row.slice(row.indexOf('\t')+1);
+  const unsupported = name => Error('Unsupported path or file type in the starter release: ' + JSON.stringify(name));
+  for (const {mode,type,oid,name} of entries(dir,ref)) {
     if (!managed.test(name)) continue;
     if (type !== 'blob' || !/^[\w./-]+$/.test(name) || name.split('/').some(s=>['.','..','.git'].includes(s.toLowerCase()))) {
-      throw Error('Unsupported path or file type in managed starter files');
+      throw unsupported(name);
     }
     if (mode === '120000') {
       if (!/^\.claude\/skills\/[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name)) {
-        throw Error('Unsupported path or file type in managed starter files');
+        throw unsupported(name);
       }
       skillLinks.push({ name, mode, oid });
       continue;
     }
-    if (!['100644','100755'].includes(mode)) {
-      throw Error('Unsupported path or file type in managed starter files');
-    }
+    if (!['100644','100755'].includes(mode)) throw unsupported(name);
     // Git on Windows drops the executable bit. That is not a local change.
     result.set(name,'file:'+oid);
   }
@@ -68,7 +77,7 @@ function inventory(dir,ref) {
     const targets = readBlobs(dir, skillLinks.map(l => l.oid));
     for (const { name, mode, oid } of skillLinks) {
       if (targets.get(oid) !== '../../.agents/skills/' + path.posix.basename(name)) {
-        throw Error('Unsupported path or file type in managed starter files');
+        throw unsupported(name);
       }
       result.set(name, mode + ':' + oid);
     }
@@ -110,7 +119,7 @@ function ignoreSatisfied(source, from, to, targetFile, hasBefore, hasAfter) {
 
 export function upgrade({project,repo,from,to,apply=false}) {
   if (!repo || !to || !(pin.test(to) || release.test(to))) {
-    throw Error('Supply the starter folder and a release tag or full commit SHA: --repo ../arch-workspace --to v2.1.0');
+    throw Error('Supply the starter folder and a release tag or full commit SHA: --repo ../arch-workspace --to v2.1.1');
   }
   let omitted;
   const target = fs.realpathSync.native(project);
@@ -142,12 +151,16 @@ export function upgrade({project,repo,from,to,apply=false}) {
   } catch {
     throw Error('Target commit must descend from baseline');
   }
-  const before = inventory(source,from), after = inventory(source,to), current = inventory(target,'HEAD');
+  const before = inventory(source,from), after = inventory(source,to), current = committed(target);
   const version = manifest(source,to,after);
   if (!version) throw Error('Target requires starter.json');
   if (tag && tag !== 'v' + version) throw Error('Tag ' + tag + ' points to version ' + version + '. Check the release with its owner');
   const plan = {from,to,previous:manifest(source,from,before) || 'legacy',version,
     changes:[],conflicts:[],alreadyCurrent:[],createEmptyRegistry:!stat(path.join(target,'sources.yaml')),applied:false};
+  // A project file or link that stands where the starter needs a folder.
+  const inTheWay = file => {
+    for (let dir = path.posix.dirname(file); dir !== '.'; dir = path.posix.dirname(dir)) if (current.has(dir)) return dir;
+  };
   for (const file of new Set([...before.keys(),...after.keys()])) {
     const a=before.get(file), b=after.get(file), c=current.get(file);
     if (a===b) continue;
@@ -160,6 +173,11 @@ export function upgrade({project,repo,from,to,apply=false}) {
       continue;
     }
     if (b===c) { plan.alreadyCurrent.push(file); continue; }
+    const blocker = inTheWay(file);
+    if (blocker) {
+      if (!plan.conflicts.includes(blocker)) plan.conflicts.push(blocker);
+      continue;
+    }
     // Never delete files or replace a local customization.
     if (!b || a!==c || (!a && stat(path.join(target,file)))) plan.conflicts.push(file);
     else plan.changes.push(file);
