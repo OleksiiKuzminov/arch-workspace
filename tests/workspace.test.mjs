@@ -338,6 +338,48 @@ test('secret scan still finds sk- keys wherever a key can start', t => {
   assert.equal(result.log.includes(key), false);
 });
 
+test('secret scan finds common credentials in any text file', t => {
+  const { put, run } = sandbox(t);
+  const mixed = ['Synthetic', 'Probe', '2026'].join(''), lower = 'a1b2c3d4e5'.repeat(4);
+  const probes = {
+    gitlab: ['glpat', 'a1b2c3d4e5a1b2c3d4e5'].join('-'),
+    npm: ['npm', lower.slice(0, 36)].join('_'),
+    password: 'password: ' + mixed + '!',
+    bold: '**Password:** ' + mixed.toLowerCase() + '!',
+    connection: 'Server=db;User ID=sa;Password=' + mixed + ';',
+    key: 'API_KEY=' + lower.slice(0, 32),
+    json: '{"client_secret": "abC8Q~' + lower.slice(0, 34) + '"}',
+    header: 'Authorization: Bearer ' + lower,
+    azure: 'AccountKey=' + lower + lower + '==',
+    words: 'Password: ' + mixed + ' until Friday',
+    address: 'https://svc_user:' + mixed + '@git.example.invalid/app.git'
+  };
+  const names = Object.keys(probes);
+  names.forEach(name => put('docs/' + name + '.txt', probes[name] + '\n'));
+  const github = ['ghp', 'SYNTHETIC_PROBE_ONLY'].join('_');
+  const others = ['notes', 'data.csv', 'page.html', 'view.tsx', '.npmrc'];
+  others.forEach(name => put(name, 'first\n' + github + '\n'));
+  put('picture.bin', Buffer.concat([Buffer.from([0, 1, 2]), Buffer.from(github)]));
+  const { status, log } = run('lint-docs');
+  assert.equal(status, 1);
+  for (const name of names) assert.ok(log.includes('docs/' + name + '.txt: possible secret, redacted, lines 1'), name);
+  for (const name of others) assert.ok(log.split('\n').includes(name + ': possible secret, redacted, lines 2'), name);
+  assert.doesNotMatch(log, /picture\.bin/);
+  for (const value of [mixed, mixed.toLowerCase(), lower.slice(0, 32), github]) assert.equal(log.includes(value), false);
+});
+
+test('secret scan accepts descriptions, placeholders and references', t => {
+  const { put, run, ok } = sandbox(t);
+  put('notes.md', ['# Notes', '',
+    'Password: Argon2id with a salt per user', 'Password: Argon2id', 'token: Base64Encoded256', 'password: ${DB_PASSWORD_2}', 'password: <from the vault>', 'secret: kv/Payments2/database',
+    'token: OAuth2', 'token: RS256-signed JWT', 'Token: rotated every 90 days', 'max_tokens: 4096', 'api_key: process.env.Payments2ApiKey',
+    'token: ${{ secrets.SYNC_GITHUB_TOKEN }}', 'client_secret=$SYNC_CLIENT_SECRET', 'Authorization: Bearer <token>', 'Send a Bearer token from OAuth2.',
+    'https://<user>:<password>@git.example.invalid', 'https://user:${TOKEN}@git.example.invalid', 'npm_config_registry',
+    'http://localhost:3000?owner=team@example.invalid'].join('\n') + '\n');
+  put('contacts.csv', 'http://localhost:3000,team@example.invalid\n');
+  ok(run('lint-docs'));
+});
+
 test('checks skip what Git ignores and nothing else', t => {
   const { dir, put, run, ok } = sandbox(t);
   const git = (cwd, ...args) => {

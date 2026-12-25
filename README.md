@@ -147,9 +147,9 @@ After changing a document or capability, run `npm run indexes`, inspect the gene
 
 The [pull request workflow](.github/workflows/check.yml) runs the same checks on pull requests and pushes to main. It also runs the starter's own tests until `workspace.yaml` exists.
 
-- `npm run lint-docs` checks metadata, document status, structured document references, local Markdown file links and `#heading` anchors, known secret patterns, and Mermaid syntax in fences and `.mmd` files.
+- `npm run lint-docs` checks metadata, document status, structured document references, local Markdown file links and `#heading` anchors, Mermaid syntax in fences and `.mmd` files, and known secret patterns in every text file.
 - `npm run validate-catalog` checks the schema, readiness rules, references, generated indexes, and `.claude/skills/` links (`npm run indexes` updates indexes and synchronizes `.claude/skills/`). The root catalog starts empty. The fictional project and its IDs remain isolated.
 - Both skip untracked files that Git ignores, such as `.env` or a folder with cloned source code. Outside a Git repository they read everything.
 - `npm test` is separate from `npm run check`. Run it after changing or upgrading `tools/`, `templates/` or schemas. It tests the starter's tools in temporary directories using the fictional project and [fixtures](tests/fixtures/).
 
-These checks cannot establish whether a source is accurate, an approval is genuine or a check is safe to deploy. Review those questions with the accountable owner. The pattern scan is limited to recognizable formats, so review the diff for sensitive material too.
+These checks cannot establish whether a source is accurate, an approval is genuine or a check is safe to deploy. Review those questions with the accountable owner. The pattern scan is limited to recognizable formats and to values after words such as `password:` that look generated, so review the diff for sensitive material too.
