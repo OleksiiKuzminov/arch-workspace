@@ -28,9 +28,15 @@ LAUNCH_EDITOR=code npm run viewer
 
 ## Options
 
-Extra arguments go to `astro dev`. For example, `npm run viewer -- --port 4400` uses another port and `npm run viewer -- --no-open` leaves the browser closed. The server answers only on this computer unless you pass `--host`. Astro's usage reports are turned off.
+Extra arguments go to `astro dev`. For example, `npm run viewer -- --port 4400` uses another port and `npm run viewer -- --no-open` leaves the browser closed. The server answers only on this computer unless you pass `--host`. The command also turns off Astro's usage reports.
 
-`npm run build` in this folder writes a static copy to `node_modules/.dist`. It contains the full text of every record, so treat it like the repository itself. Nothing publishes it.
+To write a static copy to `node_modules/.dist`, run this in the `viewer` folder:
+
+```bash
+ASTRO_TELEMETRY_DISABLED=1 npm run build
+```
+
+The copy contains the full text of every record, so treat it like the repository itself. Nothing publishes it.
 
 ## How it is built
 

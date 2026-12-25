@@ -33,9 +33,10 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: '**/package-lock.json'
-      - run: npm ci --ignore-scripts
-      - run: npm ci --ignore-scripts
-        working-directory: viewer
       - name: Build every page
-        run: npm run build
-        working-directory: viewer
+        # Project copies receive a viewer that was already built here.
+        if: hashFiles('workspace.yaml') == ''
+        run: |
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix viewer
+          npm run build --prefix viewer
