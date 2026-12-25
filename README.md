@@ -101,10 +101,11 @@ See [workspace health](.agents/skills/workspace-health/references/maintenance.md
 Merging to main is not a release. To publish one:
 
 1. In the pull request, raise `version` in [`starter.json`](starter.json). Raise the first number when existing copies may need manual changes, the second for additions and the third for fixes. Once a version is tagged, `npm test` fails if files that projects receive change without a new version.
-2. After the merge, tag the merge commit on an updated main and push the tag.
+2. Later pull requests can join the same version until it is tagged. When main is ready, check that `npm test` passes there, tag its latest commit and push the tag.
 
 ```bash
-git tag -a v2.0.0 -m "Starter 2.0.0" MERGE_SHA
+git switch main && git pull --ff-only
+git tag -a v2.0.0 -m "Starter 2.0.0"
 git push origin v2.0.0
 ```
 

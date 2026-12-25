@@ -13,7 +13,7 @@ const skip = copied ? 'only the starter has releases'
   : git('rev-parse', '--verify', '--quiet', tag).status !== 0 && 'v' + version + ' is not tagged yet';
 
 test('files that projects receive do not change under a released version', { skip }, () => {
-  const diff = git('diff', '--name-only', '-z', tag);
+  const diff = git('diff', '--name-only', '--no-renames', '-z', tag);
   assert.equal(diff.status, 0, diff.stderr);
   const received = file => managed.test(file) && !omitted.some(item => item.endsWith('/') ? file.startsWith(item) : file === item);
   assert.deepEqual(diff.stdout.split('\0').filter(received), [],
