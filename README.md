@@ -6,12 +6,12 @@ To see what a finished set of records looks like, read the [fictional release re
 
 ## Create a project
 
-You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22 or newer and an AI coding agent. No programming is involved.
+You need [Git](https://git-scm.com), a current release of [Node.js](https://nodejs.org) 22, 24 or newer, and an AI coding agent. No programming is involved.
 
-1. Get the starter. Use `git clone`, because a ZIP download has no version to record.
+1. Get the starter. Copy this repository's address from the **Code** button on GitHub and use it in the first command. A ZIP download does not work, because it has no version to record.
 
    ```bash
-   git clone https://github.com/OleksiiKuzminov/arch-workspace.git
+   git clone <repository address> arch-workspace
    cd arch-workspace
    npm ci --ignore-scripts
    ```
@@ -125,7 +125,7 @@ git push origin v2.1.0
 
 ## Checks
 
-Node.js 22 or newer works. CI uses 24. Install the locked dependencies including development tools.
+CI uses Node.js 24. Install the locked dependencies including development tools.
 
 ```bash
 npm ci --ignore-scripts

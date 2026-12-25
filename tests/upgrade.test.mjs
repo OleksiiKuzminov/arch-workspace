@@ -96,6 +96,22 @@ test('a README the project has edited neither blocks an upgrade nor changes',t=>
   assert.equal(JSON.parse(fs.readFileSync(path.join(opts.project,'.workspace-base.json'),'utf8')).commit,opts.to);
 });
 
+test('a file that lost its executable bit, as on Windows, is not a local change',t=>{
+  const opts = fixture(t);
+  git(opts.repo,'update-index','--chmod=+x','tools/example.mjs');
+  git(opts.repo,'commit','-qm','executable');
+  opts.from = git(opts.repo,'rev-parse','HEAD');
+  git(opts.project,'config','core.fileMode','false');
+  put(opts.project,'tools/example.mjs','updated');
+  commit(opts.project);
+  put(opts.repo,'tools/example.mjs','newer');
+  git(opts.repo,'config','core.fileMode','false');
+  opts.to = commit(opts.repo);
+  assert.deepEqual(upgrade(opts).conflicts,[]);
+  assert.equal(upgrade({...opts,apply:true}).applied,true);
+  assert.equal(fs.readFileSync(path.join(opts.project,'tools/example.mjs'),'utf8'),'newer\n');
+});
+
 test('accepts a release tag and records its commit',t=>{
   const opts = fixture(t);
   git(opts.repo,'tag','-a','v1.0.0','-m','release');

@@ -159,7 +159,7 @@ export function validateCatalog({ write = false, log = line => console.error(lin
       entries.push(data);
     }
     if (!invalid) sync('catalog/catalog.yaml', catalogIndex(entries));
-    console.log(root + ' — ' + docs.size + ' documents, ' + entries.length + ' capabilities');
+    console.log(root.replaceAll('\\', '/') + ' — ' + docs.size + ' documents, ' + entries.length + ' capabilities');
   }
   if (!failed && write) {
     for (const [file, content] of pendingWrites) fs.writeFileSync(file, content);

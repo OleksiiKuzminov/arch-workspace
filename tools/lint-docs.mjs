@@ -42,7 +42,7 @@ export async function lintDocs({ records = true } = {}) {
   const diagrams = [];
   const anchorCache = new Map();
   function report(file, message) {
-    console.error(file + ': ' + message);
+    console.error(file.replaceAll('\\', '/') + ': ' + message);
     ok = false;
   }
 

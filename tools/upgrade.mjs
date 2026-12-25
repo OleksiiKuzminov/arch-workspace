@@ -60,7 +60,8 @@ function inventory(dir,ref) {
     if (!['100644','100755'].includes(mode)) {
       throw Error('Unsupported path or file type in managed starter files');
     }
-    result.set(name,mode+':'+oid);
+    // Git on Windows drops the executable bit. That is not a local change.
+    result.set(name,'file:'+oid);
   }
   if (skillLinks.length) {
     const targets = readBlobs(dir, skillLinks.map(l => l.oid));
