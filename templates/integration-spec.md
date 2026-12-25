@@ -1,5 +1,6 @@
 ---
-id: <system-id>-integration
+id: <system-id>-<api-id>
+system_refs: [<system-id>]
 owner: unassigned
 status: draft
 last-reviewed: YYYY-MM-DD
@@ -33,6 +34,6 @@ Record the pattern only. Never record secrets.
 
 ## Sequence
 
-See `sequence.mmd` (Mermaid).
+Link the sequence diagram when available.
 
 ## Open questions

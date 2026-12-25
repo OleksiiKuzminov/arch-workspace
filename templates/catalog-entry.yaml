@@ -1,34 +1,44 @@
-# Example shape only. Copy to catalog/<capability-id>.yaml and replace placeholders.
-id: <capability-id>
-name: <capability name>
-owner: <role>
+# Copy to catalog/<id>.yaml. Replace the ID and name before validation.
+id: replace-me
+name: Unnamed capability
+owner: unassigned
 status: draft
-trigger: on-demand
-inputs:
-  - name: <input>
-    source: <system or human>
-    schema: <path to JSON schema or "free text">
-outputs:
-  - name: result
-    format: <file / record / link>
-external_calls:
-  - system: <system-id>
-    operation: <API / query / UI step>
-    access: read
-    auth: <pattern, no secrets>
-determinism: deterministic
-idempotent: true
-side_effects: none
-human_gates:
-  - when: <condition>
-    who: <role>
-    action: review
-evidence_and_audit:
-  - <what must be recorded>
-failure_modes:
-  - <timeout / missing data> -> <expected handling>
+last-reviewed: null
+source_refs: []
+workflow_refs: []
+system_refs: []
+integration_refs: []
+decision_refs: []
+trigger: unknown
+# Input fields are name, source and schema. Output fields are name and format.
+inputs: []
+outputs: []
+# Calls use system, operation, access (read/write) and auth pattern.
+external_calls: []
+determinism: unknown
+idempotent: unknown
+side_effects: unknown
+# Gates use when, who and action (approve/review/sign-off).
+human_gates: []
+evidence_and_audit: []
+failure_modes: []
 runtime_needs:
   network: []
   tools: []
-  max_duration: <estimate>
-open_questions: []
+  max_duration: unknown
+implementation:
+  type: unknown
+  repository: null
+  path: null
+  revision: null
+execution:
+  mode: unknown
+  identity_type: unknown
+  requires_interaction: unknown
+  retry_safe: unknown
+automation:
+  readiness: unassessed
+  blockers: []
+  prerequisites: []
+open_questions:
+  - "Open question: Which inputs, side effects and runtime assumptions are confirmed?"

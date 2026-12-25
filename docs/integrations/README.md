@@ -2,15 +2,14 @@
 id: integrations-index
 owner: unassigned
 status: draft
-last-reviewed: 2026-12-24
+last-reviewed: 2026-12-25
 ---
 
 # Integrations
 
-| System id | Protocol | Auth pattern | Status |
-| --- | --- | --- | --- |
-| — | No integrations documented yet | — | — |
+Start with a [contract](../../templates/integration-spec.md) in `docs/integrations/<system-id>/contract.md`. For multiple APIs use `<system-id>/<api-id>/contract.md` and a distinct ID per API.
 
-Start a contract from [`templates/integration-spec.md`](../../templates/integration-spec.md). Put files under `docs/integrations/<system-id>/`. If one system has several APIs, use `docs/integrations/<system-id>/<api-id>/`.
-
-Auth notes belong in the contract. Never record secrets.
+<!-- generated:start -->
+| ID | Title | Owner | Status | Last reviewed |
+| --- | --- | --- | --- | --- |
+<!-- generated:end -->

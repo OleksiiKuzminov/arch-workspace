@@ -2,15 +2,14 @@
 id: workflows-index
 owner: unassigned
 status: draft
-last-reviewed: 2026-12-24
+last-reviewed: 2026-12-25
 ---
 
 # Workflows
 
-Index of documented workflows. Empty in the starter.
+Start with [one workflow file](../../templates/workflow.md) at `docs/workflows/<id>/workflow.md`. Add separate evidence, gap analysis or diagram files only when needed.
 
-| Workflow id | Name | Owner | Status |
-| --- | --- | --- | --- |
-| — | No workflows documented yet | — | — |
-
-Start a new workflow from [`templates/workflow.md`](../../templates/workflow.md). Put files under `docs/workflows/<workflow-id>/`.
+<!-- generated:start -->
+| ID | Title | Owner | Status | Last reviewed |
+| --- | --- | --- | --- | --- |
+<!-- generated:end -->

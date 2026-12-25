@@ -10,5 +10,5 @@ description: Draft an integration contract from an OpenAPI file, schema, or obse
 3. Link `openapi.yaml`, `schema.json`, or `asyncapi.yaml` when those files exist.
 4. Add `sequence.mmd` as Mermaid when a sequence is known.
 5. Record auth patterns only. Never write tokens or credentials.
-6. Update `docs/integrations/README.md`.
+6. Include the parent system ID in `system_refs` and use a distinct contract ID. Run `npm run indexes` and `npm run check`.
 7. Mark unknowns as `Open question:`.

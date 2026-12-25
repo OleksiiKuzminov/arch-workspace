@@ -9,7 +9,6 @@ last-reviewed: YYYY-MM-DD
 
 | Field | Value |
 | --- | --- |
-| Owner team | |
 | Purpose | |
 | Type | SaaS / internal service / database / file store |
 | Environments | |

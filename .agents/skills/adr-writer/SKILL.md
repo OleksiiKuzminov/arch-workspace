@@ -9,5 +9,5 @@ description: Draft a MADR architecture decision record from a design discussion 
 2. Use the next unused ADR number.
 3. Write `architecture/adrs/NNNN-<short-title>.md`.
 4. Keep status `proposed` unless the user accepts the decision.
-5. Update the index table in `architecture/adrs/README.md`.
+5. Run `npm run indexes` and `npm run check`.
 6. Do not invent deciders or outcomes the user did not state.

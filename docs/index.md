@@ -7,7 +7,7 @@ last-reviewed: 2026-12-24
 
 # Documentation index
 
-This starter has indexes only. Add project documents after copying the matching template.
+Start with the [project context](context.md). Track [requirements](requirements/README.md) and [open questions](open-questions.md) while documenting the current process.
 
 | Path | Contents |
 | --- | --- |
@@ -22,6 +22,4 @@ This starter has indexes only. Add project documents after copying the matching 
 
 ## Wiki or tracker source
 
-Placeholder: the source of truth for existing project docs has not been chosen. Add a link here later. Do not paste internal source documents into this starter.
-
-
+Open question: Which approved sources are authoritative for this project? Link them here. Do not paste internal source documents into this starter.

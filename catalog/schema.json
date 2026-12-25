@@ -9,6 +9,12 @@
     "name",
     "owner",
     "status",
+    "last-reviewed",
+    "source_refs",
+    "workflow_refs",
+    "system_refs",
+    "integration_refs",
+    "decision_refs",
     "trigger",
     "inputs",
     "outputs",
@@ -20,99 +26,491 @@
     "evidence_and_audit",
     "failure_modes",
     "runtime_needs",
+    "implementation",
+    "execution",
+    "automation",
     "open_questions"
   ],
   "properties": {
-    "id": { "type": "string", "minLength": 1 },
-    "name": { "type": "string", "minLength": 1 },
-    "owner": { "type": "string", "minLength": 1 },
+    "id": {
+      "$ref": "#/definitions/id"
+    },
+    "name": {
+      "$ref": "#/definitions/text"
+    },
+    "owner": {
+      "$ref": "#/definitions/text"
+    },
     "status": {
-      "type": "string",
-      "enum": ["draft", "reviewed", "ready", "retired"]
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved",
+        "retired"
+      ]
+    },
+    "last-reviewed": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/text"
+      },
+      "uniqueItems": true
+    },
+    "workflow_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "system_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "integration_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "decision_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
     },
     "trigger": {
-      "type": "string",
-      "enum": ["on-demand", "on-change", "scheduled"]
+      "enum": [
+        "unknown",
+        "on-demand",
+        "on-change",
+        "scheduled"
+      ]
     },
     "inputs": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "source", "schema"],
+        "required": [
+          "name",
+          "source",
+          "schema"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "source": { "type": "string" },
-          "schema": { "type": "string" }
+          "name": {
+            "$ref": "#/definitions/text"
+          },
+          "source": {
+            "$ref": "#/definitions/text"
+          },
+          "schema": {
+            "$ref": "#/definitions/text"
+          }
         }
-      }
+      },
+      "uniqueItems": true
     },
     "outputs": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name"],
+        "required": [
+          "name",
+          "format"
+        ],
         "properties": {
-          "name": { "type": "string" },
-          "format": { "type": "string" }
+          "name": {
+            "$ref": "#/definitions/text"
+          },
+          "format": {
+            "$ref": "#/definitions/text"
+          }
         }
-      }
+      },
+      "uniqueItems": true
     },
     "external_calls": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["system", "operation", "access", "auth"],
+        "required": [
+          "system",
+          "operation",
+          "access",
+          "auth"
+        ],
         "properties": {
-          "system": { "type": "string" },
-          "operation": { "type": "string" },
-          "access": { "type": "string", "enum": ["read", "write"] },
-          "auth": { "type": "string" }
+          "system": {
+            "$ref": "#/definitions/id"
+          },
+          "operation": {
+            "$ref": "#/definitions/text"
+          },
+          "access": {
+            "enum": [
+              "read",
+              "write"
+            ]
+          },
+          "auth": {
+            "$ref": "#/definitions/text"
+          }
         }
-      }
+      },
+      "uniqueItems": true
     },
     "determinism": {
-      "type": "string",
-      "enum": ["deterministic", "llm-judged", "mixed"]
+      "enum": [
+        "unknown",
+        "deterministic",
+        "llm-judged",
+        "mixed"
+      ]
     },
-    "idempotent": { "type": "boolean" },
-    "side_effects": { "type": "string" },
+    "idempotent": {
+      "enum": [
+        true,
+        false,
+        "unknown"
+      ]
+    },
+    "side_effects": {
+      "$ref": "#/definitions/text"
+    },
     "human_gates": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["when", "who", "action"],
+        "required": [
+          "when",
+          "who",
+          "action"
+        ],
         "properties": {
-          "when": { "type": "string" },
-          "who": { "type": "string" },
-          "action": { "type": "string", "enum": ["approve", "review", "sign-off"] }
+          "when": {
+            "$ref": "#/definitions/text"
+          },
+          "who": {
+            "$ref": "#/definitions/text"
+          },
+          "action": {
+            "enum": [
+              "approve",
+              "review",
+              "sign-off"
+            ]
+          }
         }
-      }
+      },
+      "uniqueItems": true
     },
     "evidence_and_audit": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "$ref": "#/definitions/text"
+      },
+      "uniqueItems": true
     },
     "failure_modes": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "$ref": "#/definitions/text"
+      },
+      "uniqueItems": true
     },
     "runtime_needs": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["network", "tools", "max_duration"],
+      "required": [
+        "network",
+        "tools",
+        "max_duration"
+      ],
       "properties": {
-        "network": { "type": "array", "items": { "type": "string" } },
-        "tools": { "type": "array", "items": { "type": "string" } },
-        "max_duration": { "type": "string" }
+        "network": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/text"
+          },
+          "uniqueItems": true
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/text"
+          },
+          "uniqueItems": true
+        },
+        "max_duration": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "implementation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "repository",
+        "path",
+        "revision"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/definitions/text"
+        },
+        "repository": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "identity_type",
+        "requires_interaction",
+        "retry_safe"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "unknown",
+            "interactive",
+            "unattended",
+            "hybrid"
+          ]
+        },
+        "identity_type": {
+          "$ref": "#/definitions/text"
+        },
+        "requires_interaction": {
+          "enum": [
+            true,
+            false,
+            "unknown"
+          ]
+        },
+        "retry_safe": {
+          "enum": [
+            true,
+            false,
+            "unknown"
+          ]
+        }
+      }
+    },
+    "automation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "readiness",
+        "blockers",
+        "prerequisites"
+      ],
+      "properties": {
+        "readiness": {
+          "enum": [
+            "unassessed",
+            "manual-only",
+            "adapter-required",
+            "pilot-ready",
+            "production-ready"
+          ]
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/text"
+          },
+          "uniqueItems": true
+        },
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/text"
+          },
+          "uniqueItems": true
+        }
       }
     },
     "open_questions": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "$ref": "#/definitions/text"
+      },
+      "uniqueItems": true
     }
-  }
+  },
+  "definitions": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "reviewed",
+              "approved"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "last-reviewed": {
+            "type": "string"
+          },
+          "source_refs": {
+            "type": "array",
+            "minItems": 1
+          },
+          "workflow_refs": {
+            "type": "array",
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "automation": {
+            "type": "object",
+            "properties": {
+              "readiness": {
+                "enum": [
+                  "pilot-ready",
+                  "production-ready"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "approved"
+          },
+          "inputs": {
+            "type": "array",
+            "minItems": 1
+          },
+          "outputs": {
+            "type": "array",
+            "minItems": 1
+          },
+          "failure_modes": {
+            "type": "array",
+            "minItems": 1
+          },
+          "evidence_and_audit": {
+            "type": "array",
+            "minItems": 1
+          },
+          "open_questions": {
+            "type": "array",
+            "maxItems": 0
+          },
+          "automation": {
+            "type": "object",
+            "properties": {
+              "blockers": {
+                "type": "array",
+                "maxItems": 0
+              }
+            }
+          },
+          "execution": {
+            "type": "object",
+            "properties": {
+              "requires_interaction": {
+                "const": false
+              },
+              "mode": {
+                "const": "unattended"
+              },
+              "retry_safe": {
+                "type": "boolean"
+              }
+            }
+          },
+          "idempotent": {
+            "type": "boolean"
+          },
+          "implementation": {
+            "type": "object",
+            "properties": {
+              "repository": {
+                "$ref": "#/definitions/text"
+              },
+              "path": {
+                "$ref": "#/definitions/text"
+              },
+              "revision": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

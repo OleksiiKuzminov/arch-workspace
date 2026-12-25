@@ -25,6 +25,6 @@ This starter repository must stay free of internal or proprietary project detail
 
 Allowed here: generic structure, templates, skills, and clearly labeled placeholders or examples.
 
-Not allowed here unless a project owner later approves a different rule: real workflow steps from an internal process, real system inventories, credentials, personal data, or unpublished architecture.
+Never store credentials, tokens, private keys, personal data or raw proprietary material in this starter or project copies. Owner approval covers only sanitized summaries and references in a project copy.
 
 When a project copy of this starter is used for real work, keep secrets out of git and record only approved summaries.

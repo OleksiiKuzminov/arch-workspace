@@ -1,0 +1,132 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { parse, stringify } from 'yaml';
+
+export const read = file => fs.readFileSync(file, 'utf8');
+export function files(dir) {
+  const paths = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory() && !['.git', 'node_modules'].includes(entry.name)) paths.push(...files(file));
+    if (entry.isFile()) paths.push(file);
+  }
+  return paths.sort();
+}
+
+export function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return false;
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
+const indexes = {
+  system: 'docs/systems/catalog.md',
+  integration: 'docs/integrations/README.md',
+  workflow: 'docs/workflows/README.md',
+  decision: 'architecture/adrs/README.md',
+  requirement: 'docs/requirements/README.md',
+  spike: 'architecture/spikes/README.md',
+  review: 'architecture/reviews/README.md'
+};
+
+function kindOf(file) {
+  if (file.endsWith('/README.md') || file === 'docs/systems/catalog.md') return;
+  if (/^docs\/systems\/[^/]+\.md$/.test(file)) return 'system';
+  if (/^docs\/integrations\/.+\/contract\.md$/.test(file)) return 'integration';
+  if (/^docs\/workflows\/[^/]+\/workflow\.md$/.test(file)) return 'workflow';
+  if (file.startsWith('architecture/adrs/')) return 'decision';
+  if (file.startsWith('architecture/spikes/')) return 'spike';
+  if (file.startsWith('architecture/reviews/')) return 'review';
+  if (file.startsWith('docs/requirements/')) return 'requirement';
+}
+
+const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
+const nonblank = x => typeof x === 'string' && x.trim().length > 0;
+const cell = x => x.replaceAll('|', '\\|').replace(/\s+/g, ' ');
+const posix = p => p.split(path.sep).join('/');
+
+export function project(root, report, write = false) {
+  const docs = new Map();
+  const absolute = file => path.join(root, file);
+  const local = file => posix(path.relative(root, file));
+  for (const folder of ['docs', 'architecture']) {
+    if (!fs.existsSync(absolute(folder))) continue;
+    for (const file of files(absolute(folder)).filter(f => f.endsWith('.md'))) {
+      const rel = local(file);
+      const source = read(file).replaceAll('\r\n', '\n');
+      const match = /^---\n([\s\S]*?)\n---\n/.exec(source);
+      let meta;
+      try { meta = match && parse(match[1]); } catch { /* Report without echoing input. */ }
+      if (!meta || !['id','owner','status'].every(k => nonblank(meta[k])) ||
+          !idPattern.test(meta.id) || !validDate(meta['last-reviewed'])) {
+        report(rel, 'invalid front matter (id, owner, status, last-reviewed)');
+        continue;
+      }
+      if (docs.has(meta.id)) report(rel, 'duplicate document id');
+      const kind = kindOf(rel);
+      const title = /^#\s+(.+)$/m.exec(source)?.[1] || meta.id;
+      if (kind === 'system' && path.basename(rel, '.md') !== meta.id) report(rel, 'system id must match filename');
+      if (kind === 'workflow' && rel.split('/')[2] !== meta.id) report(rel, 'workflow id must match folder');
+      docs.set(meta.id, { ...meta, kind, rel, title });
+    }
+  }
+
+  function refs(file, data) {
+    for (const kind of ['system', 'workflow', 'integration', 'decision']) {
+      const key = kind + '_refs';
+      if (!(key in data)) continue;
+      if (!Array.isArray(data[key])) { report(file, key + ' must be a list'); continue; }
+      for (const id of data[key]) {
+        if (docs.get(id)?.kind !== kind) report(file, 'unresolved ' + key);
+      }
+    }
+  }
+  for (const doc of docs.values()) {
+    refs(doc.rel, doc);
+    if (doc.kind === 'integration' && (!Array.isArray(doc.system_refs) || !doc.system_refs.includes(doc.rel.split('/')[2]))) {
+      report(doc.rel, 'contract must reference its parent system');
+    }
+    if (doc.kind === 'workflow' && !Array.isArray(doc.system_refs)) report(doc.rel, 'declare system_refs');
+  }
+
+  function sync(rel, content) {
+    const file = absolute(rel);
+    if (fs.existsSync(file) && read(file).replaceAll('\r\n','\n') === content) return;
+    if (write && !fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) fs.writeFileSync(file, content);
+    else report(rel, 'stale index, run npm run indexes');
+  }
+
+  for (const [kind, rel] of Object.entries(indexes)) {
+    if (!fs.existsSync(absolute(rel))) {
+      if (root === '.' || [...docs.values()].some(d => d.kind === kind)) report(rel, 'missing index');
+      continue;
+    }
+    const source = read(absolute(rel)).replaceAll('\r\n','\n');
+    const marker = /<!-- generated:start -->[\s\S]*?<!-- generated:end -->/;
+    if (!marker.test(source)) { report(rel, 'missing index markers'); continue; }
+    const rows = ['<!-- generated:start -->', '| ID | Title | Owner | Status | Last reviewed |', '| --- | --- | --- | --- | --- |'];
+    for (const d of [...docs.values()].filter(d => d.kind === kind).sort((a,b) => a.id < b.id ? -1 : 1)) {
+      const link = path.posix.relative(path.posix.dirname(rel), d.rel).split('/').map(encodeURIComponent).join('/');
+      rows.push('| [' + d.id + '](' + link + ') | ' + [d.title, d.owner, d.status, d['last-reviewed']].map(cell).join(' | ') + ' |');
+    }
+    rows.push('<!-- generated:end -->');
+    sync(rel, source.replace(marker, () => rows.join('\n')));
+  }
+  return { refs, docs, sync, local, absolute };
+}
+
+export function catalogIndex(entries) {
+  return '# Generated by npm run indexes. Edit the capability files.\n' +
+    stringify({ entries: entries.map(({id, name, status}) => ({id, name, status})) });
+}
+
+export function roots() {
+  const roots = ['.'];
+  if (fs.existsSync('examples')) {
+    for (const entry of fs.readdirSync('examples', { withFileTypes: true })) {
+      const dir = path.join('examples', entry.name);
+      if (entry.isDirectory() && fs.existsSync(path.join(dir, 'catalog'))) roots.push(dir);
+    }
+  }
+  return roots;
+}
