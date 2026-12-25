@@ -86,8 +86,14 @@ test('refuses floating revisions, reversed ancestry and writes on main',t=>{
   assert.equal(git(opts.project,'status','--porcelain'),'');
 });
 
-test('propagates managed framework docs and rolls back patch if post-apply step fails', t => {
+test('propagates managed framework docs and Claude skill links while preserving .mcp.json and local skills', t => {
   const opts = fixture(t);
+  // Project has its own custom skill using an underscore name in .agents/skills + .claude/skills
+  put(opts.project, '.agents/skills/local_skill/SKILL.md', '---\nname: local_skill\ndescription: Local.\n---\n');
+  fs.mkdirSync(path.join(opts.project, '.claude/skills'), { recursive: true });
+  fs.symlinkSync('../../.agents/skills/local_skill', path.join(opts.project, '.claude/skills/local_skill'));
+  commit(opts.project);
+
   put(opts.repo, 'docs/glossary.md', 'updated glossary rules');
   put(opts.repo, 'LICENSE', 'MIT updated');
   put(opts.repo, 'CLAUDE.md', '@AGENTS.md\n');
@@ -105,6 +111,10 @@ test('propagates managed framework docs and rolls back patch if post-apply step 
   assert.equal(
     fs.realpathSync(path.join(opts.project, '.claude/skills/rfc-writer/SKILL.md')),
     fs.realpathSync(path.join(opts.project, '.agents/skills/rfc-writer/SKILL.md'))
+  );
+  assert.equal(
+    fs.realpathSync(path.join(opts.project, '.claude/skills/local_skill/SKILL.md')),
+    fs.realpathSync(path.join(opts.project, '.agents/skills/local_skill/SKILL.md'))
   );
   // Project's own .mcp.json must NEVER be overwritten by starter upgrade
   assert.equal(fs.readFileSync(path.join(opts.project, '.mcp.json'), 'utf8').trim(), 'local claude mcp');

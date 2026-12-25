@@ -99,7 +99,7 @@ After changing a document or capability, run `npm run indexes`, inspect the gene
 The [pull request workflow](.github/workflows/check.yml) runs the same checks on pull requests and pushes to main.
 
 - `npm run lint-docs` checks metadata, structured document references, local Markdown file links and `#heading` anchors, known secret patterns, and Mermaid syntax in fences and `.mmd` files.
-- `npm run validate-catalog` checks the schema, readiness rules, references and generated indexes. The root catalog starts empty. The fictional project and its IDs remain isolated.
+- `npm run validate-catalog` checks the schema, readiness rules, references, generated indexes, and `.claude/skills/` links (`npm run indexes` updates indexes and synchronizes `.claude/skills/`). The root catalog starts empty. The fictional project and its IDs remain isolated.
 - `npm test` runs regression tests in temporary directories using the fictional project and [fixtures](tests/fixtures/).
 
 These checks cannot establish whether a source is accurate, an approval is genuine or a check is safe to deploy. Review those questions with the accountable owner. The pattern scan is limited to recognizable formats, so review the diff for sensitive material too.

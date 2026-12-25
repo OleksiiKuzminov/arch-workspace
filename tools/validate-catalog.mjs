@@ -16,15 +16,23 @@ function hasValue(value, pattern) {
 function planClaudeSkills(write, onError) {
   const actions = [];
   const agentsSkillsDir = path.join('.agents', 'skills');
-  if (!fs.existsSync(agentsSkillsDir)) return actions;
-  const canonical = fs
-    .readdirSync(agentsSkillsDir, { withFileTypes: true })
-    .filter(e => e.isDirectory() && fs.existsSync(path.join(agentsSkillsDir, e.name, 'SKILL.md')))
-    .map(e => e.name)
-    .sort();
-  if (!canonical.length) return actions;
-
   const claudeSkillsDir = path.join('.claude', 'skills');
+
+  for (const dir of ['.claude', claudeSkillsDir]) {
+    const st = fs.lstatSync(dir, { throwIfNoEntry: false });
+    if (st && (st.isSymbolicLink() || !st.isDirectory())) {
+      onError(dir.replaceAll('\\', '/'), 'refusing to use a linked or non-directory .claude path');
+      return actions;
+    }
+  }
+
+  const canonical = fs.existsSync(agentsSkillsDir)
+    ? fs
+        .readdirSync(agentsSkillsDir, { withFileTypes: true })
+        .filter(e => e.isDirectory() && fs.existsSync(path.join(agentsSkillsDir, e.name, 'SKILL.md')))
+        .map(e => e.name)
+        .sort()
+    : [];
   const canonicalSet = new Set(canonical);
 
   if (fs.existsSync(claudeSkillsDir)) {
@@ -32,7 +40,7 @@ function planClaudeSkills(write, onError) {
       if (canonicalSet.has(entry.name) || !entry.isSymbolicLink()) continue;
       const entryPath = path.join(claudeSkillsDir, entry.name);
       const rawTarget = fs.readlinkSync(entryPath);
-      if (rawTarget.replaceAll('\\', '/').includes('.agents/skills/') && !fs.existsSync(entryPath)) {
+      if (rawTarget.replaceAll('\\', '/').includes('.agents/skills/') && !fs.existsSync(path.join(entryPath, 'SKILL.md'))) {
         if (write) actions.push(() => fs.rmSync(entryPath, { recursive: true, force: true }));
         else onError(path.posix.join('.claude/skills', entry.name), 'stale Claude Code skill link, run npm run indexes');
       }
@@ -54,12 +62,13 @@ function planClaudeSkills(write, onError) {
       onError(relDisplay, 'missing or out-of-sync Claude Code skill link, run npm run indexes');
       continue;
     }
+    const relTarget = path.posix.relative('.claude/skills', path.posix.join('.agents/skills', name));
     const existing = fs.lstatSync(linkPath, { throwIfNoEntry: false });
-    if (existing && !existing.isSymbolicLink()) {
-      onError(relDisplay, 'refusing to overwrite non-symlink directory in .claude/skills');
+    const isGitStub = existing?.isFile() && read(linkPath).trim() === relTarget;
+    if (existing && !existing.isSymbolicLink() && !isGitStub) {
+      onError(relDisplay, 'refusing to overwrite non-symlink path in .claude/skills');
       continue;
     }
-    const relTarget = path.posix.relative('.claude/skills', path.posix.join('.agents/skills', name));
     actions.push(() => {
       if (fs.lstatSync(linkPath, { throwIfNoEntry: false })) fs.unlinkSync(linkPath);
       fs.mkdirSync(claudeSkillsDir, { recursive: true });

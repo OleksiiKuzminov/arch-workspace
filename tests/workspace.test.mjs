@@ -251,17 +251,54 @@ test('keeps .claude/skills synchronized with .agents/skills and validates CLAUDE
   );
   ok(run('validate-catalog'));
 
-  // Removing a canonical skill flags dangling .claude/skills link until --write prunes it
+  // Removing a canonical skill's SKILL.md while leaving its empty folder still flags a stale link
   put(
     '.agents/skills/second-arch/SKILL.md',
     '---\nname: second-arch\ndescription: Second test skill.\n---\n# Second\n'
   );
   ok(run('validate-catalog', '--write'));
-  fs.rmSync(path.join(dir, '.agents/skills/custom-arch'), { recursive: true, force: true });
+  fs.unlinkSync(path.join(dir, '.agents/skills/custom-arch/SKILL.md'));
   assert.match(run('validate-catalog').log, /stale Claude Code skill link/);
   ok(run('validate-catalog', '--write'));
   assert.equal(fs.lstatSync(path.join(dir, '.claude/skills/custom-arch'), { throwIfNoEntry: false }), undefined);
   ok(run('validate-catalog'));
+
+  // Removing the last remaining canonical skill still flags and prunes dangling .claude/skills link
+  fs.rmSync(path.join(dir, '.agents/skills/second-arch'), { recursive: true, force: true });
+  assert.match(run('validate-catalog').log, /stale Claude Code skill link/);
+  ok(run('validate-catalog', '--write'));
+  assert.equal(fs.lstatSync(path.join(dir, '.claude/skills/second-arch'), { throwIfNoEntry: false }), undefined);
+  ok(run('validate-catalog'));
+
+  // Windows core.symlinks=false Git stub file is safely replaced by --write; unrelated files/dirs are refused
+  put(
+    '.agents/skills/stub-arch/SKILL.md',
+    '---\nname: stub-arch\ndescription: Stub recovery test skill.\n---\n# Stub\n'
+  );
+  put('.claude/skills/stub-arch', '../../.agents/skills/stub-arch');
+  assert.match(run('validate-catalog').log, /\.claude\/skills\/stub-arch/);
+  ok(run('validate-catalog', '--write'));
+  assert.equal(
+    fs.realpathSync(path.join(dir, '.claude/skills/stub-arch/SKILL.md')),
+    fs.realpathSync(path.join(dir, '.agents/skills/stub-arch/SKILL.md'))
+  );
+  fs.unlinkSync(path.join(dir, '.claude/skills/stub-arch'));
+  put('.claude/skills/stub-arch', 'not a git symlink stub');
+  assert.match(run('validate-catalog', '--write').log, /refusing to overwrite non-symlink/);
+  assert.equal(fs.readFileSync(path.join(dir, '.claude/skills/stub-arch'), 'utf8'), 'not a git symlink stub');
+
+  // Symlinked .claude/skills parent directory is refused before writing
+  const linkedParent = sandbox(t);
+  linkedParent.put(
+    '.agents/skills/esc-arch/SKILL.md',
+    '---\nname: esc-arch\ndescription: Parent symlink test.\n---\n# Esc\n'
+  );
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'arch-outside-'));
+  t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(linkedParent.dir, '.claude'), { recursive: true });
+  fs.symlinkSync(outside, path.join(linkedParent.dir, '.claude/skills'), 'dir');
+  assert.match(linkedParent.run('validate-catalog', '--write').log, /linked or non-directory/);
+  assert.deepEqual(fs.readdirSync(outside), []);
 });
 
 test('rejects invalid standalone and fenced Mermaid', t => {

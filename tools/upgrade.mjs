@@ -17,22 +17,58 @@ function git(dir,args, input) {
   });
 }
 
+function readBlobs(dir, oids) {
+  const map = new Map();
+  if (!oids.length) return map;
+  const unique = [...new Set(oids)];
+  const buf = git(dir, ['cat-file', '--batch'], unique.join('\n') + '\n');
+  let offset = 0;
+  for (const expectedOid of unique) {
+    const nl = buf.indexOf(0x0a, offset);
+    if (nl === -1) throw Error('Unexpected git blob output');
+    const [oid, type, rawSize] = buf.subarray(offset, nl).toString('utf8').split(' ');
+    const size = Number(rawSize);
+    if (oid !== expectedOid || type !== 'blob' || !Number.isSafeInteger(size)) {
+      throw Error('Unexpected git blob metadata');
+    }
+    const start = nl + 1;
+    map.set(oid, buf.subarray(start, start + size).toString('utf8'));
+    offset = start + size + 1;
+  }
+  return map;
+}
+
 function inventory(dir,ref) {
   const result = new Map();
+  const skillLinks = [];
   const raw = git(dir,['ls-tree','-rz','--full-tree',ref]).toString();
   for (const row of raw.split('\0').filter(Boolean)) {
     const [mode,type,oid] = row.slice(0,row.indexOf('\t')).split(' ');
     const name = row.slice(row.indexOf('\t')+1);
     if (!managed.test(name)) continue;
-    const isSkillLink =
-      mode === '120000' &&
-      /^\.claude\/skills\/[a-z0-9][a-z0-9-]*$/.test(name) &&
-      git(dir, ['show', ref + ':' + name]).toString() === '../../.agents/skills/' + path.posix.basename(name);
-    if (type !== 'blob' || (!['100644','100755'].includes(mode) && !isSkillLink) ||
-        !/^[\w./-]+$/.test(name) || name.split('/').some(s=>['.','..','.git'].includes(s.toLowerCase()))) {
+    if (type !== 'blob' || !/^[\w./-]+$/.test(name) || name.split('/').some(s=>['.','..','.git'].includes(s.toLowerCase()))) {
+      throw Error('Unsupported path or file type in managed starter files');
+    }
+    if (mode === '120000') {
+      if (!/^\.claude\/skills\/[A-Za-z0-9][A-Za-z0-9_-]*$/.test(name)) {
+        throw Error('Unsupported path or file type in managed starter files');
+      }
+      skillLinks.push({ name, mode, oid });
+      continue;
+    }
+    if (!['100644','100755'].includes(mode)) {
       throw Error('Unsupported path or file type in managed starter files');
     }
     result.set(name,mode+':'+oid);
+  }
+  if (skillLinks.length) {
+    const targets = readBlobs(dir, skillLinks.map(l => l.oid));
+    for (const { name, mode, oid } of skillLinks) {
+      if (targets.get(oid) !== '../../.agents/skills/' + path.posix.basename(name)) {
+        throw Error('Unsupported path or file type in managed starter files');
+      }
+      result.set(name, mode + ':' + oid);
+    }
   }
   return result;
 }
