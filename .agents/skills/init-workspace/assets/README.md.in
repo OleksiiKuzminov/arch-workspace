@@ -2,6 +2,13 @@
 
 Architecture workspace for this project. It holds approved summaries of workflows, systems, integrations and decisions, with shared instructions and skills for AI agents. It was created from the arch-workspace starter. [`.workspace-base.json`](.workspace-base.json) records the starter commit.
 
+## Where the project stands
+
+<!-- generated:start -->
+<!-- generated:end -->
+
+`npm run indexes` writes this summary from [`workspace.yaml`](workspace.yaml), the decisions, the [work plan](docs/plan.md) and the [open questions](docs/open-questions.md). Change it there.
+
 ## What lives where
 
 | Path | Purpose |

@@ -5,6 +5,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import Ajv from 'ajv';
 import { parse } from 'yaml';
 import { read, files, validDate, project, catalogIndex, roots } from './project.mjs';
+import { overview } from './overview.mjs';
 
 const placeholder = /<[^>]+>|\b(?:unassigned|unnamed capability|replace-me|TBD|TODO)\b/i;
 function hasValue(value, pattern) {
@@ -159,6 +160,8 @@ export function validateCatalog({ write = false, log = line => console.error(lin
       entries.push(data);
     }
     if (!invalid) sync('catalog/catalog.yaml', catalogIndex(entries));
+    const summary = overview(root, docs);
+    if (summary !== null) sync('README.md', summary);
     console.log(root.replaceAll('\\', '/') + ' — ' + docs.size + ' documents, ' + entries.length + ' capabilities');
   }
   if (!failed && write) {

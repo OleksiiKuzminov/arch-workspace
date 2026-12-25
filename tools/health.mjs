@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import MarkdownIt from 'markdown-it';
 import { parse } from 'yaml';
+import { closed } from './overview.mjs';
 import { files, INACTIVE, project, read, REF_KINDS, validDate } from './project.mjs';
 
 const markdown = new MarkdownIt();
@@ -182,7 +183,7 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   // Read IDs only. Never copy free text from questions or source records into diagnostics.
   const table = file => (fs.existsSync(absolute(file)) ? parseTable(read(absolute(file))) : []);
   for (const row of table('docs/open-questions.md')) {
-    if (!/^(closed|resolved|answered|done)$/i.test(row[5])) {
+    if (!closed(row[5])) {
       const name = cleanCell(row[0]);
       note('questions','docs/open-questions.md','Follow up ' + (id.test(name) ? name : 'question'),'info',row[2]);
     }

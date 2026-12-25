@@ -7,7 +7,7 @@ last-reviewed: {{date}}
 
 # Initial work plan
 
-Order by priority. Give each item a stable ID.
+Order by priority. Give each item a stable ID. When an item is finished, start its next action with `Done`.
 
 | ID | Outcome | Owner role | Depends on | Next action | Done when |
 | --- | --- | --- | --- | --- | --- |
