@@ -30,6 +30,7 @@ function fixture(t) {
     put(dir,'.gitignore','node_modules/');
     put(dir,'docs/context.md',dir===project?'project-only':'starter');
     put(dir,'.cursor/mcp.json',dir===project?'local settings':'empty');
+    put(dir,'.mcp.json',dir===project?'local claude mcp':'empty');
   }
   commit(project);
   const from = commit(repo);
@@ -89,15 +90,24 @@ test('propagates managed framework docs and rolls back patch if post-apply step 
   const opts = fixture(t);
   put(opts.repo, 'docs/glossary.md', 'updated glossary rules');
   put(opts.repo, 'LICENSE', 'MIT updated');
+  put(opts.repo, 'CLAUDE.md', '@AGENTS.md\n');
+  put(opts.repo, '.agents/skills/rfc-writer/SKILL.md', '---\nname: rfc-writer\ndescription: Draft RFC.\n---\n');
+  fs.mkdirSync(path.join(opts.repo, '.claude/skills'), { recursive: true });
+  fs.symlinkSync('../../.agents/skills/rfc-writer', path.join(opts.repo, '.claude/skills/rfc-writer'));
+  put(opts.repo, '.mcp.json', 'upstream empty mcp');
   opts.to = commit(opts.repo);
 
-  // Force post-apply failure by placing a dangling symlink at sources.yaml (untracked ignored or pre-check)
-  // Wait: untracked symlink shows in git status, so test rollback by making .workspace-base.json rename fail
-  // or testing managed propagation cleanly first:
   const applied = upgrade({ ...opts, apply: true });
   assert.equal(applied.applied, true);
   assert.equal(fs.readFileSync(path.join(opts.project, 'docs/glossary.md'), 'utf8').trim(), 'updated glossary rules');
   assert.equal(fs.readFileSync(path.join(opts.project, 'LICENSE'), 'utf8').trim(), 'MIT updated');
+  assert.equal(fs.readFileSync(path.join(opts.project, 'CLAUDE.md'), 'utf8').trim(), '@AGENTS.md');
+  assert.equal(
+    fs.realpathSync(path.join(opts.project, '.claude/skills/rfc-writer/SKILL.md')),
+    fs.realpathSync(path.join(opts.project, '.agents/skills/rfc-writer/SKILL.md'))
+  );
+  // Project's own .mcp.json must NEVER be overwritten by starter upgrade
+  assert.equal(fs.readFileSync(path.join(opts.project, '.mcp.json'), 'utf8').trim(), 'local claude mcp');
 });
 
 test('preserves local registry and custom ignore entries',t=>{

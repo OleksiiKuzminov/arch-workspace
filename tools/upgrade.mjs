@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 // Only framework files may participate. Personal settings and project records never do.
-const managed = /^(?:(?:tools|templates|tests|examples\/release-review|\.agents\/skills|\.github\/(?:workflows|maintenance))\/.+|\.github\/pull_request_template\.md|\.gitignore|AGENTS\.md|README\.md|LICENSE|package(?:-lock)?\.json|starter\.json|workspace\.schema\.json|catalog\/(?:schema\.json|README\.md)|docs\/(?:glossary|maintenance|knowledge-sync|upgrades)\.md|docs\/systems\/README\.md|architecture\/(?:README\.md|diagrams\/README\.md))$/;
+const managed = /^(?:(?:tools|templates|tests|examples\/release-review|\.agents\/skills|\.claude\/skills|\.github\/(?:workflows|maintenance))\/.+|\.github\/pull_request_template\.md|\.gitignore|AGENTS\.md|CLAUDE\.md|README\.md|LICENSE|package(?:-lock)?\.json|starter\.json|workspace\.schema\.json|catalog\/(?:schema\.json|README\.md)|docs\/(?:glossary|maintenance|knowledge-sync|upgrades)\.md|docs\/systems\/README\.md|architecture\/(?:README\.md|diagrams\/README\.md))$/;
 const pin = /^[a-f0-9]{40}$/;
 const lock = '.workspace-base.json';
 const stat = file=>fs.lstatSync(file,{throwIfNoEntry:false});
@@ -24,7 +24,11 @@ function inventory(dir,ref) {
     const [mode,type,oid] = row.slice(0,row.indexOf('\t')).split(' ');
     const name = row.slice(row.indexOf('\t')+1);
     if (!managed.test(name)) continue;
-    if (type !== 'blob' || !['100644','100755'].includes(mode) ||
+    const isSkillLink =
+      mode === '120000' &&
+      /^\.claude\/skills\/[a-z0-9][a-z0-9-]*$/.test(name) &&
+      git(dir, ['show', ref + ':' + name]).toString() === '../../.agents/skills/' + path.posix.basename(name);
+    if (type !== 'blob' || (!['100644','100755'].includes(mode) && !isSkillLink) ||
         !/^[\w./-]+$/.test(name) || name.split('/').some(s=>['.','..','.git'].includes(s.toLowerCase()))) {
       throw Error('Unsupported path or file type in managed starter files');
     }

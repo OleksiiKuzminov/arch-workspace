@@ -56,7 +56,20 @@ test('scaffolds records from templates, auto-numbers ADRs, updates indexes, and 
   assert.equal(run('new', 'spike', 'spike-batching', '--owner', 'Finance team').status, 0);
   assert.equal(run('new', 'review', 'rev-close', '--owner', 'Finance team').status, 0);
   assert.equal(run('new', 'rfc', 'rfc-close-v2', '--owner', 'Finance team').status, 0);
-  assert.equal(run('new', 'capability', 'sync-invoices', '--owner', 'Finance team').status, 0);
+  assert.equal(
+    run(
+      'new',
+      'capability',
+      'sync-invoices',
+      '--owner',
+      'Global Finance & Treasury Operations Architecture Board Role ($100M+ Tier)',
+      '--title',
+      'Synchronize high-volume multi-currency invoice batches ($& pattern safe) across regional ledgers'
+    ).status,
+    0
+  );
+  const capText = fs.readFileSync(path.join(dir, 'catalog/sync-invoices.yaml'), 'utf8');
+  assert.equal(capText.includes('($& pattern safe)'), true, 'expected literal $& preserved in capability name');
 
   // 4. ADRs auto-number sequentially (ADR-0001, ADR-0002)
   assert.equal(run('new', 'adr', 'use-ledger', '--owner', 'Finance team').status, 0);

@@ -24,7 +24,7 @@ For a new project, a context update or a health check, use [init-workspace](.age
 - `architecture/design/` — design docs, added only when a real project needs them
 - `templates/` — start every new document from a template
 - `tools/` — lint and catalog validation
-- `.agents/skills/` — shared skills for Codex, Antigravity, and Grok Build
+- `.agents/skills/` — canonical shared skills for Claude Code (linked via `.claude/skills/`), Codex, Antigravity, and Grok Build
 
 ## Conventions
 

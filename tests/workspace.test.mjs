@@ -37,7 +37,7 @@ function sandbox(t) {
   }
   function ok(result) { assert.equal(result.status, 0, result.log); }
   ok(run('validate-catalog', '--write'));
-  return { put, run, ok };
+  return { dir, put, run, ok };
 }
 
 test('empty starter and isolated example, stale indexes and regeneration', t => {
@@ -207,14 +207,61 @@ test('redacts detected values in all client configs', t => {
   const probes = [
     ['ghp', 'SYNTHETIC_PROBE_ONLY'].join('_'),
     ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiJ0ZXN0In0', 'c2lnbmF0dXJlX3Byb2Jl'].join('.'),
-    ['postgres://svc_user', 'SyntheticPass123@db.example.invalid/app'].join(':')
+    ['postgres://svc_user', 'SyntheticPass123@db.example.invalid/app'].join(':'),
+    ['sk-ant-api03', 'SYNTHETIC_CLAUDE_KEY_PROBE'].join('-')
   ];
-  const files = ['.cursor/mcp.json', '.codex/config.toml', '.agents/mcp_config.json'];
+  const files = ['.cursor/mcp.json', '.codex/config.toml', '.agents/mcp_config.json', '.mcp.json'];
   files.forEach((file, i) => put(file, probes[i]));
   const result = run('lint-docs');
   assert.equal(result.status, 1);
-  assert.equal(result.log.match(/redacted/g)?.length, 3);
+  assert.equal(result.log.match(/redacted/g)?.length, 4);
   for (const probe of probes) assert.equal(result.log.includes(probe), false);
+});
+
+test('keeps .claude/skills synchronized with .agents/skills and validates CLAUDE.md and .mcp.json', t => {
+  assert.equal(fs.existsSync('CLAUDE.md'), true, 'expected root CLAUDE.md');
+  assert.match(read('CLAUDE.md'), /^@AGENTS\.md$/m, 'CLAUDE.md must import @AGENTS.md');
+  assert.deepEqual(JSON.parse(read('.mcp.json')), { mcpServers: {} });
+
+  // Every canonical skill in .agents/skills must be linked in .claude/skills
+  const canonicalSkills = fs
+    .readdirSync('.agents/skills', { withFileTypes: true })
+    .filter(e => e.isDirectory() && fs.existsSync(path.join('.agents/skills', e.name, 'SKILL.md')))
+    .map(e => e.name);
+  assert.ok(canonicalSkills.length >= 16);
+  for (const name of canonicalSkills) {
+    assert.equal(
+      fs.realpathSync(path.join('.claude/skills', name, 'SKILL.md')),
+      fs.realpathSync(path.join('.agents/skills', name, 'SKILL.md')),
+      `expected .claude/skills/${name}/SKILL.md to resolve to .agents/skills/${name}/SKILL.md`
+    );
+  }
+
+  // Sandbox check: adding a new .agents/skills/<name>/SKILL.md fails validate-catalog until --write syncs .claude/skills/<name>
+  const { dir, put, run, ok } = sandbox(t);
+  put(
+    '.agents/skills/custom-arch/SKILL.md',
+    '---\nname: custom-arch\ndescription: Custom test skill.\n---\n# Custom\n'
+  );
+  assert.match(run('validate-catalog').log, /\.claude\/skills\/custom-arch/);
+  ok(run('validate-catalog', '--write'));
+  assert.equal(
+    fs.realpathSync(path.join(dir, '.claude/skills/custom-arch/SKILL.md')),
+    fs.realpathSync(path.join(dir, '.agents/skills/custom-arch/SKILL.md'))
+  );
+  ok(run('validate-catalog'));
+
+  // Removing a canonical skill flags dangling .claude/skills link until --write prunes it
+  put(
+    '.agents/skills/second-arch/SKILL.md',
+    '---\nname: second-arch\ndescription: Second test skill.\n---\n# Second\n'
+  );
+  ok(run('validate-catalog', '--write'));
+  fs.rmSync(path.join(dir, '.agents/skills/custom-arch'), { recursive: true, force: true });
+  assert.match(run('validate-catalog').log, /stale Claude Code skill link/);
+  ok(run('validate-catalog', '--write'));
+  assert.equal(fs.lstatSync(path.join(dir, '.claude/skills/custom-arch'), { throwIfNoEntry: false }), undefined);
+  ok(run('validate-catalog'));
 });
 
 test('rejects invalid standalone and fenced Mermaid', t => {

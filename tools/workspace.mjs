@@ -88,7 +88,7 @@ export function runWorkspace(mode) {
       const value = key.split('.').reduce((obj, field) => obj[field], data);
       if (!value?.length) console.log('No recorded value for ' + key);
     }
-    for (const file of ['.codex/config.toml', '.agents/mcp_config.json', '.cursor/mcp.json']) {
+    for (const file of ['.mcp.json', '.codex/config.toml', '.agents/mcp_config.json', '.cursor/mcp.json']) {
       console.log(file + (stat(file)?.isFile() ? ' present' : ' absent'));
     }
     console.log('Client configuration presence does not verify connectivity.');
