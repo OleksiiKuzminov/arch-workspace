@@ -77,6 +77,25 @@ test('local edits, dirty worktrees and deletion plans stop the whole upgrade',t=
   assert.equal(git(opts.project,'status','--porcelain'),'');
 });
 
+test('a README the project has edited neither blocks an upgrade nor changes',t=>{
+  const opts = fixture(t);
+  put(opts.repo,'README.md','# Starter');
+  opts.from = commit(opts.repo);
+  put(opts.project,'README.md','# Payments');
+  put(opts.project,'tools/example.mjs','updated');
+  put(opts.project,'templates/add.md','new');
+  put(opts.project,'.gitignore','node_modules/\n/reports/');
+  commit(opts.project);
+  put(opts.repo,'README.md','# Starter, next release');
+  put(opts.repo,'templates/add.md','newer');
+  opts.to = commit(opts.repo);
+  const plan = upgrade({...opts,apply:true});
+  assert.deepEqual(plan.conflicts,[]);
+  assert.equal(plan.applied,true);
+  assert.equal(fs.readFileSync(path.join(opts.project,'README.md'),'utf8').trim(),'# Payments');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(opts.project,'.workspace-base.json'),'utf8')).commit,opts.to);
+});
+
 test('refuses floating revisions, reversed ancestry and writes on main',t=>{
   const opts = fixture(t);
   assert.throws(()=>upgrade({...opts,to:'main'}));

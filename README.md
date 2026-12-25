@@ -96,6 +96,19 @@ For a read-only walkthrough, ask an agent to use `automation-readiness` on `exam
 
 See [workspace health](.agents/skills/workspace-health/references/maintenance.md) for automated reports, dependency tracking and safe repairs.
 
+### Release the starter
+
+Merging to main is not a release. To publish one:
+
+1. In the pull request, raise `version` in [`starter.json`](starter.json). Raise the first number when existing copies may need manual changes, the second for additions and the third for fixes. Once a version is tagged, `npm test` fails if files that projects receive change without a new version.
+2. Later pull requests can join the same version until it is tagged. When main is ready, check that `npm test` passes there, tag its latest commit and push the tag.
+
+```bash
+git switch main && git pull --ff-only
+git tag -a v2.0.0 -m "Starter 2.0.0"
+git push origin v2.0.0
+```
+
 ## Checks
 
 Use Node.js 24 to match CI. Install the locked dependencies including development tools.

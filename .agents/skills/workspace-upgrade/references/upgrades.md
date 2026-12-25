@@ -1,10 +1,10 @@
 # Updating a project copy
 
-The [starter manifest](../../../../starter.json) identifies the framework release. This first version is 1.0.0. The source commit is the precise pin. Workspace configuration has its own schema version. Projects may monitor the starter repository as a [GitHub source](../../knowledge-sync/references/monitoring.md) to trigger review.
+The [starter manifest](../../../../starter.json) identifies the framework release. From 2.0.0 on, each release has a Git tag such as `v2.0.0`. A higher first number means that existing copies may need manual changes. The source commit is the precise pin, and it is what an upgrade records. Workspace configuration has its own schema version. Projects may monitor the starter repository as a [GitHub source](../../knowledge-sync/references/monitoring.md) to trigger review.
 
 ## Preview
 
-Use an approved local Git checkout of the starter with both commits available. No network request, installation, login or merge is performed. From the project root, substitute full commit SHAs.
+Use an approved local Git checkout of the starter with both commits available. No network request, installation, login or merge is performed. From the project root, give the full commit SHA of the reviewed target. `git -C ../arch-workspace rev-parse 'v2.0.0^{commit}'` prints the SHA of a release.
 
 ```bash
 node ../arch-workspace/tools/upgrade.mjs --repo ../arch-workspace --to REVIEWED_SHA
@@ -12,7 +12,7 @@ node ../arch-workspace/tools/upgrade.mjs --repo ../arch-workspace --to REVIEWED_
 
 This runs the helper from the starter checkout, so check out the reviewed target there first. The project's own `npm run workspace:upgrade` takes the same arguments but may be older than the target. A project made with `npm run workspace:create` already records its starting commit in `.workspace-base.json`. For any other copy add `--from ORIGINAL_SHA` the first time. Use the exact original starter revision. If it is unknown, establish the baseline with the owner before upgrading.
 
-The preview compares original and candidate Git blobs with your project's committed versions. It includes shared skills (including `.claude/skills/` links), tests, tools, templates, the fictional example, CI, package files, schemas, AGENTS.md, CLAUDE.md, README.md and the manifest. Paths listed under `omitted` in the baseline record were left out when the project was created and are skipped. The shared ignore file adds the reports exclusion. If your ignore file has custom edits, add any newly introduced starter ignore lines (such as `/reports/`), commit the change and preview again. A missing source registry is seeded with an empty list. Existing registries are never replaced. Project records, MCP settings, custom catalogs, project instructions, source pins, ADRs and review dates are outside its scope. Inspect other changes manually with `git diff --stat ORIGINAL_SHA REVIEWED_SHA` in the starter checkout.
+The preview compares original and candidate Git blobs with your project's committed versions. It includes shared skills (including `.claude/skills/` links), tests, tools, templates, the fictional example, CI, package files, schemas, AGENTS.md, CLAUDE.md and the manifest. Paths listed under `omitted` in the baseline record were left out when the project was created and are skipped. The shared ignore file adds the reports exclusion. If your ignore file has custom edits, add any newly introduced starter ignore lines (such as `/reports/`), commit the change and preview again. A missing source registry is seeded with an empty list. Existing registries are never replaced. The project's README.md, its records, MCP settings, custom catalogs, project instructions, source pins, ADRs and review dates are outside its scope. Inspect other changes manually with `git diff --stat ORIGINAL_SHA REVIEWED_SHA` in the starter checkout.
 
 ## Apply
 
@@ -22,8 +22,8 @@ Exit 2 reports conflicts, including local customizations and proposed deletions.
 
 After reviewing new code, use `npm ci --ignore-scripts`, `npm run fix`, `npm run workspace:doctor` and `npm run check`. Run `npm test` in the starter checkout at the target commit, or in the copy if it still has `tests/`. Inspect the final diff with owners, especially workflow permissions and schema migrations. Open a PR for review. Roll back by reverting the upgrade commit including its baseline record.
 
-## Copies made before the guides moved
+## Copies made before 2.0.0
 
-The guides for health, source monitoring and upgrades moved from `docs/` into the `references/` folder of their skills. Use the helper from the starter checkout for the first upgrade across that change. A copy's older helper reports `docs/maintenance.md`, `docs/knowledge-sync.md` and `docs/upgrades.md` as conflicts and stops. After the upgrade those three files remain in the project. Delete them once nothing in the project links to them.
+The guides for health, source monitoring and upgrades moved from `docs/` into the `references/` folder of their skills. Use the helper from the starter checkout for the first upgrade to 2.0.0 or later. A copy's older helper reports `docs/maintenance.md`, `docs/knowledge-sync.md`, `docs/upgrades.md` and an edited README.md as conflicts and stops. After the upgrade those three files remain in the project. Delete them once nothing in the project links to them.
 
 Document status is now checked against the lists in [AGENTS.md](../../../../AGENTS.md). Map any other value with the document owner. Do not mark a document as reviewed or approved only to pass the check.

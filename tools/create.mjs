@@ -8,7 +8,7 @@ import { stringify } from 'yaml';
 import { runWorkspace } from './workspace.mjs';
 
 // Left out of a project. Upgrades read this list from the baseline record and skip the same paths.
-const omitted = ['README.md', 'examples/', 'tests/'];
+export const omitted = ['README.md', 'examples/', 'tests/'];
 const readme = '.agents/skills/init-workspace/assets/README.md.in';
 const stat = file => fs.lstatSync(file, { throwIfNoEntry: false });
 

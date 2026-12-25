@@ -4,8 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-// Only framework files may participate. Personal settings and project records never do.
-const managed = /^(?:(?:tools|templates|tests|examples\/release-review|\.agents\/skills|\.claude\/skills|\.github\/(?:workflows|maintenance))\/.+|\.github\/pull_request_template\.md|\.gitignore|AGENTS\.md|CLAUDE\.md|README\.md|LICENSE|package(?:-lock)?\.json|starter\.json|workspace\.schema\.json|catalog\/(?:schema\.json|README\.md)|docs\/glossary\.md|docs\/systems\/README\.md|architecture\/(?:README\.md|diagrams\/README\.md))$/;
+// Only framework files may participate. The README, personal settings and project records never do.
+export const managed = /^(?:(?:tools|templates|tests|examples\/release-review|\.agents\/skills|\.claude\/skills|\.github\/(?:workflows|maintenance))\/.+|\.github\/pull_request_template\.md|\.gitignore|AGENTS\.md|CLAUDE\.md|LICENSE|package(?:-lock)?\.json|starter\.json|workspace\.schema\.json|catalog\/(?:schema\.json|README\.md)|docs\/glossary\.md|docs\/systems\/README\.md|architecture\/(?:README\.md|diagrams\/README\.md))$/;
 const pin = /^[a-f0-9]{40}$/;
 const lock = '.workspace-base.json';
 const stat = file=>fs.lstatSync(file,{throwIfNoEntry:false});
