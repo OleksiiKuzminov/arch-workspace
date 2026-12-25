@@ -1,0 +1,43 @@
+name: Check source revisions
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sources:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run health
+      - name: Compare external revisions
+        env:
+          SYNC_GITHUB_TOKEN: ${{ secrets.SYNC_GITHUB_TOKEN }}
+          SYNC_TENANT_ID: ${{ secrets.SYNC_TENANT_ID }}
+          SYNC_CLIENT_ID: ${{ secrets.SYNC_CLIENT_ID }}
+          SYNC_CLIENT_SECRET: ${{ secrets.SYNC_CLIENT_SECRET }}
+        run: npm run check:sources
+      - name: Summarize findings
+        if: always()
+        run: |
+          if [ -f reports/source-review.md ]; then
+            cat reports/source-review.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-review
+          path: |
+            reports/source-review.md
+            reports/sources.json
+          retention-days: 7

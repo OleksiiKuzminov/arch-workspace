@@ -4,6 +4,8 @@ owner: Example release team
 status: draft
 last-reviewed: 2026-12-25
 system_refs: [register]
+source_refs: [{id: DEMO-1, revision: "1"}]
+facts: {register.review.access: read}
 ---
 
 # Read a review

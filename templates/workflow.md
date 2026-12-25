@@ -3,6 +3,8 @@ id: <workflow-id>
 owner: unassigned
 status: draft
 last-reviewed: YYYY-MM-DD
+source_refs: []
+facts: {}
 system_refs: []
 integration_refs: []
 decision_refs: []

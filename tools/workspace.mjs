@@ -35,6 +35,44 @@ function config(file) {
   return data;
 }
 
+const cleanCell = s => (s ?? '').trim().replace(/^`([\s\S]*)`$/, '$1').trim();
+function sameRevision(raw, expected) {
+  const c = cleanCell(raw);
+  if (!c) return false;
+  if (c === expected) return true;
+  if (((c.startsWith('"') && c.endsWith('"')) || (c.startsWith("'") && c.endsWith("'"))) && c.slice(1, -1) === expected) {
+    return true;
+  }
+  return false;
+}
+
+function reconcileSources(ws) {
+  const entry = stat('sources.yaml');
+  if (!entry) return;
+  if (!entry.isFile()) throw Error('Expected a regular file at sources.yaml');
+  let reg;
+  try { reg = parse(read('sources.yaml'), { maxAliasCount: 0 }); }
+  catch { throw Error('sources.yaml cannot be read as plain YAML'); }
+  if (!reg || typeof reg !== 'object' || !Array.isArray(reg.sources)) throw Error('sources.yaml failed validation');
+  if (!reg.sources.length) return;
+  const rows = read('docs/sources.md')
+    .split(/\r?\n/)
+    .filter(line => line.startsWith('|'))
+    .slice(2)
+    .map(row => row.split('|').slice(1, -1).map(s => s.trim()));
+  const byId = new Map(rows.map(row => [cleanCell(row[0]), row]));
+  for (const s of reg.sources) {
+    if (!s || typeof s.id !== 'string' || typeof s.revision !== 'string') throw Error('sources.yaml failed validation');
+    if (!ws.sources.some(x => x.id === s.id && x.provider.toLowerCase() === String(s.provider).toLowerCase())) {
+      throw Error('Reconcile source ID and provider with workspace.yaml for ' + s.id);
+    }
+    const row = byId.get(s.id);
+    if (!row || !sameRevision(row[3], s.revision)) {
+      throw Error('docs/sources.md must match monitored revision in sources.yaml for ' + s.id);
+    }
+  }
+}
+
 function run() {
   const starter = config(assets + 'workspace.yaml');
   if (!stat('docs')?.isDirectory()) throw Error('Expected a local docs directory');
@@ -65,6 +103,7 @@ function run() {
     if (mode === 'doctor') console.log('Missing project files: ' + missing.join(', '));
     return;
   }
+  if (mode !== 'init') reconcileSources(data);
   console.log('Project configuration is valid.');
   if (mode === 'doctor') {
     const {pending, skipped} = data.onboarding;

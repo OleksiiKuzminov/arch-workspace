@@ -63,7 +63,27 @@
     "source_refs": {
       "type": "array",
       "items": {
-        "$ref": "#/definitions/text"
+        "oneOf": [
+          {
+            "$ref": "#/definitions/text"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "revision"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/definitions/id"
+              },
+              "revision": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          }
+        ]
       },
       "uniqueItems": true
     },
@@ -399,6 +419,22 @@
         "$ref": "#/definitions/id"
       },
       "uniqueItems": true
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/definitions/text"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      }
     }
   },
   "definitions": {
@@ -489,6 +525,21 @@
               }
             }
           },
+          "external_calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "auth": {
+                  "type": "string",
+                  "not": {
+                    "type": "string",
+                    "pattern": "(?:^|[^A-Za-z0-9])(?:[Ii][Nn][Tt][Ee][Rr][Aa][Cc][Tt][Ii][Vv][Ee]|[Pp][Ee][Rr][Ss][Oo][Nn][Aa][Ll]|[Mm][Aa][Nn][Uu][Aa][Ll]|[Hh][Uu][Mm][Aa][Nn]|[Bb][Rr][Oo][Ww][Ss][Ee][Rr]|[Pp][Rr][Oo][Mm][Pp][Tt]|[Uu][Nn][Kk][Nn][Oo][Ww][Nn])(?:$|[^A-Za-z0-9])"
+                  }
+                }
+              }
+            }
+          },
           "execution": {
             "type": "object",
             "properties": {
@@ -497,6 +548,13 @@
               },
               "mode": {
                 "const": "unattended"
+              },
+              "identity_type": {
+                "type": "string",
+                "not": {
+                  "type": "string",
+                  "pattern": "(?:^|[^A-Za-z0-9])(?:[Pp][Ee][Rr][Ss][Oo][Nn][Aa][Ll]|[Ii][Nn][Tt][Ee][Rr][Aa][Cc][Tt][Ii][Vv][Ee]|[Hh][Uu][Mm][Aa][Nn]|[Uu][Ss][Ee][Rr]|[Ii][Nn][Dd][Ii][Vv][Ii][Dd][Uu][Aa][Ll]|[Bb][Rr][Oo][Ww][Ss][Ee][Rr]|[Dd][Ee][Ll][Ee][Gg][Aa][Tt][Ee][Dd]|[Uu][Nn][Kk][Nn][Oo][Ww][Nn])(?:$|[^A-Za-z0-9])"
+                }
               },
               "retry_safe": {
                 "type": "boolean"
@@ -509,6 +567,13 @@
           "implementation": {
             "type": "object",
             "properties": {
+              "type": {
+                "type": "string",
+                "not": {
+                  "type": "string",
+                  "pattern": "(?:^|[^A-Za-z0-9])(?:[Mm][Aa][Nn][Uu][Aa][Ll]|[Hh][Uu][Mm][Aa][Nn]|[Nn][Oo][Nn][Ee]|[Ii][Nn][Tt][Ee][Rr][Aa][Cc][Tt][Ii][Vv][Ee]|[Uu][Nn][Ii][Mm][Pp][Ll][Ee][Mm][Ee][Nn][Tt][Ee][Dd]|[Rr][Uu][Nn][Bb][Oo][Oo][Kk]|[Pp][Rr][Oo][Ss][Ee]|[Uu][Nn][Kk][Nn][Oo][Ww][Nn])(?:$|[^A-Za-z0-9])"
+                }
+              },
               "repository": {
                 "$ref": "#/definitions/text"
               },

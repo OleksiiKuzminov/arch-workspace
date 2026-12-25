@@ -18,7 +18,9 @@
     "check:references": "node tools/report.mjs references",
     "check:freshness": "node tools/report.mjs freshness",
     "check:orphans": "node tools/report.mjs orphans",
-    "check:consistency": "node tools/report.mjs consistency"
+    "check:consistency": "node tools/report.mjs consistency",
+    "check:sources": "node tools/check-sources.mjs",
+    "workspace:upgrade": "node tools/upgrade.mjs"
   },
   "engines": {
     "node": ">=18"

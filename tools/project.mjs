@@ -4,12 +4,20 @@ import { parse, stringify } from 'yaml';
 
 export const read = file => fs.readFileSync(file, 'utf8');
 export function files(dir) {
+  const rootReports = path.resolve('reports');
   const paths = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const file = path.join(dir, entry.name);
-    if (entry.isDirectory() && !['.git', 'node_modules', 'reports'].includes(entry.name)) paths.push(...files(file));
-    if (entry.isFile()) paths.push(file);
+  function walk(current) {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const file = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        if (['.git', 'node_modules'].includes(entry.name)) continue;
+        if (entry.name === 'reports' && path.resolve(file) === rootReports) continue;
+        walk(file);
+      }
+      if (entry.isFile()) paths.push(file);
+    }
   }
+  walk(dir);
   return paths.sort();
 }
 
@@ -45,7 +53,13 @@ const nonblank = x => typeof x === 'string' && x.trim().length > 0;
 const cell = x => x.replaceAll('|', '\\|').replace(/\s+/g, ' ');
 const posix = p => p.split(path.sep).join('/');
 
-export function project(root, report, write = false) {
+export function project(root, rawReport, write = false, pending = null) {
+  let hadError = false;
+  const report = (file, message) => {
+    hadError = true;
+    rawReport(file, message);
+  };
+  const staged = pending ?? [];
   const docs = new Map();
   const absolute = file => path.join(root, file);
   const local = file => posix(path.relative(root, file));
@@ -91,8 +105,13 @@ export function project(root, report, write = false) {
 
   function sync(rel, content) {
     const file = absolute(rel);
-    if (fs.existsSync(file) && read(file).replaceAll('\r\n','\n') === content) return;
-    if (write && !fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink()) fs.writeFileSync(file, content);
+    const entry = fs.lstatSync(file, { throwIfNoEntry: false });
+    if (entry?.isSymbolicLink()) {
+      report(rel, 'refusing to use a linked index path');
+      return;
+    }
+    if (entry && read(file).replaceAll('\r\n','\n') === content) return;
+    if (write) staged.push([file, content]);
     else report(rel, 'stale index, run npm run indexes');
   }
 
@@ -111,6 +130,9 @@ export function project(root, report, write = false) {
     }
     rows.push('<!-- generated:end -->');
     sync(rel, source.replace(marker, () => rows.join('\n')));
+  }
+  if (write && !pending && !hadError) {
+    for (const [file, content] of staged) fs.writeFileSync(file, content);
   }
   return { refs, docs, sync, local, absolute };
 }

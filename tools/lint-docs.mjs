@@ -37,7 +37,7 @@ for (const file of files('.')) {
         const rel = path.relative(process.cwd(), fs.realpathSync(target));
         if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) throw Error();
       } catch {
-        report(file, 'invalid local link near line ' + (token.map[0] + 1));
+        report(file, 'invalid local link near line ' + (token.map ? token.map[0] + 1 : 1));
       }
     }
   }

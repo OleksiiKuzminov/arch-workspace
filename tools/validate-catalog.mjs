@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv from 'ajv';
@@ -17,6 +18,7 @@ function hasValue(value, pattern) {
 }
 
 const write = process.argv.includes('--write');
+const pendingWrites = [];
 let failed = false;
 
 for (const root of roots()) {
@@ -24,7 +26,7 @@ for (const root of roots()) {
     failed = true;
     console.error(path.join(root, file) + ': ' + message);
   }
-  const { docs, refs, sync, local, absolute } = project(root, report, write);
+  const { docs, refs, sync, local, absolute } = project(root, report, write, pendingWrites);
   const entries = [];
   let invalid = false;
   for (const file of files(absolute('catalog'))) {
@@ -62,6 +64,15 @@ for (const root of roots()) {
       if (!/^[a-f0-9]{40}$|^sha256:[a-f0-9]{64}$/.test(data.implementation.revision)) {
         report(rel, 'pin a full commit or artifact digest');
       }
+      if (/\b(?:manual|human|none|interactive|unimplemented|runbook|prose)\b/i.test(data.implementation.type)) {
+        report(rel, 'ready capabilities require a non-manual implementation type');
+      }
+      if (/\b(?:personal|interactive|human|user|individual|browser|delegated)\b/i.test(data.execution.identity_type)) {
+        report(rel, 'ready capabilities require a non-interactive workload identity');
+      }
+      if (data.external_calls.some(call => /\b(?:interactive|personal|manual|human|browser|prompt|passkey)\b|\buser[\s_-]+session\b/i.test(call.auth))) {
+        report(rel, 'ready capabilities require non-interactive authentication');
+      }
     }
     entries.push(data);
   }
@@ -69,3 +80,6 @@ for (const root of roots()) {
   console.log(root + ' — ' + docs.size + ' documents, ' + entries.length + ' capabilities');
 }
 if (failed) process.exitCode = 1;
+else if (write) {
+  for (const [file, content] of pendingWrites) fs.writeFileSync(file, content);
+}
