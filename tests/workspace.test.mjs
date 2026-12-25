@@ -338,6 +338,44 @@ test('secret scan still finds sk- keys wherever a key can start', t => {
   assert.equal(result.log.includes(key), false);
 });
 
+test('checks skip what Git ignores and nothing else', t => {
+  const { dir, put, run, ok } = sandbox(t);
+  const git = (cwd, ...args) => {
+    const { status, stderr } = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' });
+    assert.equal(status, 0, stderr);
+  };
+  const token = ['ghp', 'SYNTHETIC_PROBE_ONLY'].join('_') + '\n', broken = '# Notes\n\n[broken](missing.md)\n';
+  put('.env', token);
+  put('repos/service/README.md', broken);
+  put('docs/private/draft.md', broken);
+  // Without Git there is no way to tell, so everything is read.
+  assert.match(run('lint-docs').log, /^\.env: possible secret/m);
+  assert.match(run('lint-docs').log, /^repos\/service\/README\.md: invalid local link/m);
+
+  git(dir, 'init', '-q');
+  put('.gitignore', 'node_modules\n.env\n/repos/\n/docs/private/\n');
+  ok(run('lint-docs'));
+  ok(run('validate-catalog'));
+
+  // Files that are committed anyway, or could be, are still read.
+  git(dir, 'add', '-f', 'docs/private/draft.md');
+  assert.match(run('lint-docs').log, /^docs\/private\/draft\.md: invalid local link/m);
+  assert.match(run('validate-catalog').log, /^docs\/private\/draft\.md: invalid front matter/m);
+  git(dir, 'rm', '-q', '-f', 'docs/private/draft.md');
+  put('.gitignore', 'node_modules\n/repos/\n');
+  assert.match(run('lint-docs').log, /^\.env: possible secret/m);
+
+  // A project inside a folder that another repository ignores is still checked.
+  fs.rmSync(path.join(dir, '.git'), { recursive: true });
+  const outer = fs.mkdtempSync(path.join(os.tmpdir(), 'arch-outer-'));
+  t.after(() => fs.rmSync(outer, { recursive: true, force: true }));
+  git(outer, 'init', '-q');
+  fs.writeFileSync(path.join(outer, '.gitignore'), '/work/\n');
+  fs.cpSync(dir, path.join(outer, 'work'), { recursive: true, verbatimSymlinks: true });
+  const nested = spawnSync(process.execPath, ['tools/lint-docs.mjs'], { cwd: path.join(outer, 'work'), encoding: 'utf8' });
+  assert.match(nested.stderr, /^\.env: possible secret/m);
+});
+
 test('rejects invalid standalone and fenced Mermaid', t => {
   const { put, run } = sandbox(t);
   put('invalid.md','~~~mermaid\nnot a diagram\n~~~\n');
