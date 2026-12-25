@@ -50,6 +50,54 @@ test('empty starter and isolated example, stale indexes and regeneration', t => 
   assert.match(run().log,/filename/);
 });
 
+test('failed index regeneration leaves all generated files untouched', t => {
+  const { put, run, ok } = sandbox(t);
+  // Add a valid new system so root docs/systems/catalog.md needs regeneration,
+  // and simultaneously introduce a validation error in example capability.
+  put(
+    'docs/systems/billing.md',
+    '---\nid: billing\nowner: finance\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# Billing\n'
+  );
+  put('catalog/catalog.yaml', '# stale marker\nentries: []\n');
+  const brokenCap = { ...original, name: 'Updated title before failure', system_refs: ['missing-system'] };
+  put(capability, stringify(brokenCap));
+
+  const generated = [
+    'docs/systems/catalog.md',
+    'catalog/catalog.yaml',
+    example + '/catalog/catalog.yaml',
+    example + '/docs/systems/catalog.md'
+  ];
+  // Read from sandbox directory via a helper: inspect via fs inside sandbox? Let's expose dir from sandbox!
+  const bad = run('validate-catalog', '--write');
+  assert.equal(bad.status, 1);
+
+  // When we restore the broken capability and run WITHOUT --write,
+  // root docs/systems/catalog.md and catalog/catalog.yaml MUST STILL BE STALE
+  // because the failed --write run must not have modified them!
+  put(capability, stringify(original));
+  const checkAfterFailure = run('validate-catalog');
+  assert.equal(checkAfterFailure.status, 1, 'failed --write must not have updated stale indexes');
+  assert.match(checkAfterFailure.log, /docs\/systems\/catalog\.md: stale index/);
+  assert.match(checkAfterFailure.log, /catalog\/catalog\.yaml: stale index/);
+
+  // Also check semantic error in same root with valid capability title change does not rewrite catalog.yaml
+  const brokenSameRoot = {
+    ...pilot,
+    id: 'billing-Sync',
+    name: 'Changed name that must not be written',
+    system_refs: ['missing-system']
+  };
+  put('catalog/billing-Sync.yaml', stringify(brokenSameRoot));
+  assert.equal(run('validate-catalog', '--write').status, 1);
+  put('catalog/billing-Sync.yaml', stringify({ ...brokenSameRoot, system_refs: ['billing'], workflow_refs: [], integration_refs: [], decision_refs: [], requirement_refs: [], external_calls: [], status: 'draft', automation: { readiness: 'unassessed', blockers: [], prerequisites: [] } }));
+  // Before a clean --write, catalog/catalog.yaml must still be stale (did not get written during failed --write)
+  assert.match(run('validate-catalog').log, /catalog\/catalog\.yaml: stale index/);
+
+  ok(run('validate-catalog', '--write'));
+  ok(run('validate-catalog'));
+});
+
 test('approved documentation can stay manual', t => {
   const { put, run, ok } = sandbox(t);
   put(capability,stringify({...original,status:'approved',automation:{...original.automation,readiness:'manual-only'}}));
@@ -72,6 +120,21 @@ test('pilot candidate passes with retries disabled and fails for invalid claims'
     assert.equal(result.status,1,label);
     assert.match(result.log,/check-release\.yaml/,label);
   }
+  for (const readiness of ['pilot-ready', 'production-ready']) {
+    for (const mutate of [
+      c => { c.implementation.type = 'manual'; },
+      c => { c.execution.identity_type = 'personal'; },
+      c => { c.external_calls = [{ ...c.external_calls[0], auth: 'interactive session' }]; }
+    ]) {
+      const copy = structuredClone(pilot);
+      copy.automation.readiness = readiness;
+      mutate(copy);
+      put(capability, stringify(copy));
+      const result = run('validate-catalog');
+      assert.equal(result.status, 1, readiness + ' rejected manual/interactive claim');
+      assert.match(result.log, /check-release\.yaml/);
+    }
+  }
 });
 
 test('missing metadata and broken links fail', t => {
@@ -80,6 +143,39 @@ test('missing metadata and broken links fail', t => {
   assert.match(run().log,/invalid front matter/);
   put('docs/missing.md','[missing](no-file.md)');
   assert.match(run('lint-docs').log,/invalid local link/);
+});
+
+test('validates documentation inside nested reports directories while excluding root /reports/', t => {
+  const { put, run, ok } = sandbox(t);
+  // Root /reports/ holds generated artifacts and must stay excluded
+  put('reports/health.md', '# Generated health report without front matter\n[unverified](nowhere.md)\n');
+
+  // Nested reports directories inside docs/ or architecture/ or examples/ must be validated
+  put('docs/reports/audit.md', '# Missing front matter\n\n[broken](missing.md)\n');
+  put(example + '/docs/reports/note.md', '# Also missing front matter\n');
+
+  const catRes = run('validate-catalog');
+  assert.equal(catRes.status, 1, 'nested docs/reports/ missing front matter must fail validate-catalog');
+  assert.match(catRes.log, /docs\/reports\/audit\.md: invalid front matter/);
+  assert.match(catRes.log, /examples\/release-review\/docs\/reports\/note\.md: invalid front matter/);
+  assert.doesNotMatch(catRes.log, /^reports\/health\.md/m);
+
+  const lintRes = run('lint-docs');
+  assert.equal(lintRes.status, 1, 'nested docs/reports/ broken link must fail lint-docs');
+  assert.match(lintRes.log, /docs\/reports\/audit\.md: invalid local link/);
+  assert.doesNotMatch(lintRes.log, /^reports\/health\.md/m);
+
+  // Valid nested documents pass while root /reports/ remains ignored
+  put(
+    'docs/reports/audit.md',
+    '---\nid: audit-report\nowner: security\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# Audit\n'
+  );
+  put(
+    example + '/docs/reports/note.md',
+    '---\nid: release-report-note\nowner: Example release team\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# Note\n'
+  );
+  ok(run('validate-catalog'));
+  ok(run('lint-docs'));
 });
 
 test('redacts detected values in all client configs', t => {

@@ -92,4 +92,29 @@ test('preserves local registry and custom ignore entries',t=>{
   commit(opts.project);
   assert.equal(upgrade({...opts,apply:true}).applied,true);
   assert.equal(git(opts.project,'diff','--','sources.yaml','.gitignore'),'');
+  commit(opts.project);
+
+  // Subsequent starter release adding new .gitignore rules must NOT be silently skipped
+  put(opts.repo,'.gitignore','node_modules/\n/reports/\n*.p12\n.secrets/');
+  put(opts.repo,'starter.json','{"name":"arch-workspace","version":"1.1.0"}');
+  const nextTo = commit(opts.repo);
+
+  const blocked = upgrade({project:opts.project,repo:opts.repo,to:nextTo,apply:true});
+  assert.equal(blocked.applied,false,'must not apply upgrade when new .gitignore rules are missing');
+  assert.ok(blocked.conflicts.includes('.gitignore'),'expected .gitignore conflict');
+  assert.equal(
+    JSON.parse(fs.readFileSync(path.join(opts.project,'.workspace-base.json'),'utf8')).version,
+    '1.0.0',
+    'recorded version must not advance when new .gitignore rules were skipped'
+  );
+
+  // Once the project adds the new ignore rules, the upgrade succeeds and advances version
+  put(opts.project,'.gitignore','custom/\n/reports/\n*.p12\n.secrets/');
+  commit(opts.project);
+  const resolved = upgrade({project:opts.project,repo:opts.repo,to:nextTo,apply:true});
+  assert.equal(resolved.applied,true);
+  assert.equal(
+    JSON.parse(fs.readFileSync(path.join(opts.project,'.workspace-base.json'),'utf8')).version,
+    '1.1.0'
+  );
 });

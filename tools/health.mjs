@@ -42,12 +42,27 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
     }
     nodes.set(c.id, {...c, kind:'capability', rel:local(file)});
   }
+  for (const folder of ['docs', 'architecture']) {
+    if (!fs.existsSync(absolute(folder))) continue;
+    for (const file of files(absolute(folder)).filter(f => f.endsWith('.mmd'))) {
+      const rel = local(file);
+      const diagId = 'diagram:' + rel;
+      nodes.set(diagId, { id: diagId, kind: 'diagram', rel });
+    }
+  }
   const byFile = new Map([...nodes.values()].map(n => [n.rel, n.id]));
   const links = new Map();
   function connect(from,to) {
     if (from !== to) links.set(from + ':' + to, [from,to]);
   }
   for (const n of nodes.values()) {
+    if (n.kind === 'diagram') {
+      for (const peer of ['contract.md', 'workflow.md']) {
+        const candidate = path.posix.join(path.posix.dirname(n.rel), peer);
+        if (byFile.has(candidate)) connect(byFile.get(candidate), n.id);
+      }
+      continue;
+    }
     const report = (category, msg, severity) => note(category,n.rel,msg,severity,n.owner);
     const interval = n['review-interval-days'] ?? 90;
     const date = n['last-reviewed'];
@@ -83,7 +98,7 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
     const body = read(absolute(n.rel)).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,'');
     for (const token of markdown.parse(body,{})) {
       for (const child of token.children || []) {
-        const href = child.attrGet('href');
+        const href = child.attrGet('href') || child.attrGet('src');
         if (!href || /^(https?:|#|mailto:)/i.test(href)) continue;
         try {
           const rel = path.posix.join(path.posix.dirname(n.rel),decodeURIComponent(href.split(/[?#]/)[0]));
@@ -95,7 +110,7 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   edges.push(...links.values());
   const connected = new Set(edges.flat());
   for (const n of nodes.values()) {
-    if ((n.kind || n.rel.startsWith('architecture/design/')) && !connected.has(n.id) && n.status !== 'retired') {
+    if (n.kind !== 'diagram' && (n.kind || n.rel.startsWith('architecture/design/')) && !connected.has(n.id) && n.status !== 'retired') {
       note('orphans',n.rel,'No dependency or incoming link outside generated indexes','warning',n.owner);
     }
   }
@@ -114,7 +129,7 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   if (fs.existsSync(absolute('workspace.yaml'))) {
     try {
       const ws = parse(read(absolute('workspace.yaml')),{maxAliasCount:0});
-      const ids = file => table(file).map(row => row[0]);
+      const ids = file => table(file).map(row => (row[0] ?? '').trim().replace(/^`([\s\S]*)`$/, '$1').trim());
       const compare = (file,left,right) => {
         if (JSON.stringify(left) !== JSON.stringify(right)) note('consistency',file,'Reconcile IDs with workspace.yaml','error');
       };

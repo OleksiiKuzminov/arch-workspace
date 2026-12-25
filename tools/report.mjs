@@ -5,6 +5,20 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { roots } from './project.mjs';
 import { affected, graph, inspect, slash } from './health.mjs';
 
+export function clearReports(...names) {
+  const dir = 'reports';
+  const dirStat = fs.lstatSync(dir, { throwIfNoEntry: false });
+  if (!dirStat) return;
+  if (!dirStat.isDirectory()) throw Error('Refusing to write through a linked report path');
+  for (const name of names) {
+    const out = path.join(dir, name);
+    const entry = fs.lstatSync(out, { throwIfNoEntry: false });
+    if (!entry) continue;
+    if (entry.isSymbolicLink() || !entry.isFile()) throw Error('Refusing to write through a linked report path');
+    fs.unlinkSync(out);
+  }
+}
+
 export function storeReport(name, content) {
   const dir = 'reports';
   fs.mkdirSync(dir,{recursive:true});
@@ -46,6 +60,8 @@ function comparison() {
 
 export function run(mode = 'health') {
   process.chdir(fileURLToPath(new URL('../',import.meta.url)));
+  if (mode === 'health') clearReports('health.md', 'health.json', 'dependencies.mmd');
+  else if (mode === 'graph') clearReports('dependencies.mmd');
   const today = new Date().toISOString().slice(0,10);
   const checks = {}, findings = [], impact = [];
   if (mode === 'health') {
@@ -57,13 +73,14 @@ export function run(mode = 'health') {
     }
     if (checks['lint-docs'] === 'failed') {
       // Do not publish document content when a secret or invalid markup was detected.
+      const redacted = {today, status: 'failed', checks, findings: [], impact: []};
       storeReport('health.md', '# Workspace health\n\nDocument validation failed. Inspect the redacted check log before publishing results.\n');
+      storeReport('health.json', JSON.stringify(redacted, null, 2) + '\n');
       process.exitCode = 1;
       return;
     }
   }
   const projects = roots().map(root => inspect(root,today));
-  if (mode === 'graph' || mode === 'health') storeReport('dependencies.mmd',graph(projects));
   const changed = comparison();
   for (const p of projects) {
     const file = n => slash(path.join(p.root,n.rel));
@@ -71,14 +88,16 @@ export function run(mode = 'health') {
     for (const key of affected(p.edges,seeds)) impact.push(file(p.nodes.get(key)));
     findings.push(...p.findings.filter(f => mode === 'health' || mode === f.category));
   }
-  const report = {today, checks, findings, impact: [...new Set(impact)]};
+  const failed = findings.some(f=>f.severity==='error') || Object.values(checks).includes('failed');
+  const report = {today, status: failed ? 'failed' : 'passed', checks, findings, impact: [...new Set(impact)]};
+  if (mode === 'graph' || mode === 'health') storeReport('dependencies.mmd',graph(projects));
   if (mode === 'health') {
     storeReport('health.md',render(report));
     storeReport('health.json',JSON.stringify(report,null,2)+'\n');
     console.log('See reports/health.md, health.json and dependencies.mmd');
   }
   for (const f of findings) console.log([f.severity,f.category,safe(f.file),safe(f.message)].join(' | '));
-  if (findings.some(f=>f.severity==='error') || Object.values(checks).includes('failed')) process.exitCode = 1;
+  if (failed) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run(process.argv[2]);

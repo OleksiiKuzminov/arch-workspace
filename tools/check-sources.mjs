@@ -1,9 +1,67 @@
 import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
+import { validDate } from './project.mjs';
 import { registry } from './knowledge.mjs';
 import { inspect, affected } from './health.mjs';
-import { link, storeReport } from './report.mjs';
+import { clearReports, link, storeReport } from './report.mjs';
+
+const SNAPSHOT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const SNAPSHOT_SKEW_MS = 5 * 60 * 1000;
+const TIME_KEYS = ['generated_at', 'captured_at', 'exported_at', 'timestamp', 'as_of', 'date'];
+
+export function freshTimestamp(value, now = Date.now(), maxAgeMs = SNAPSHOT_MAX_AGE_MS) {
+  if (typeof value !== 'string') return false;
+  let ts;
+  if (/^\d{4}-\d\d-\d\d$/.test(value)) {
+    if (!validDate(value)) return false;
+    ts = Date.parse(value + 'T00:00:00Z');
+  } else if (/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value)) {
+    if (!validDate(value.slice(0, 10))) return false;
+    ts = Date.parse(value);
+  } else {
+    return false;
+  }
+  return Number.isFinite(ts) && ts <= now + SNAPSHOT_SKEW_MS && now - ts <= maxAgeMs;
+}
+
+export function loadSnapshot(file, sources, now = Date.now(), maxAgeMs = SNAPSHOT_MAX_AGE_MS) {
+  const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+  if (!stat || !stat.isFile()) throw Error('Invalid snapshot');
+  if (!Number.isFinite(stat.mtimeMs) || stat.mtimeMs > now + SNAPSHOT_SKEW_MS || now - stat.mtimeMs > maxAgeMs) {
+    throw Error('Stale snapshot');
+  }
+  const data = parse(fs.readFileSync(file, 'utf8'), { maxAliasCount: 0 });
+  if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.sources)) {
+    throw Error('Invalid snapshot');
+  }
+  for (const key of Object.keys(data)) {
+    if (key === 'sources') continue;
+    if (!TIME_KEYS.includes(key)) throw Error('Invalid snapshot');
+    if (!freshTimestamp(data[key], now, maxAgeMs)) throw Error('Stale snapshot');
+  }
+  const snapshots = new Map();
+  for (const item of data.sources) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) throw Error('Invalid snapshot');
+    for (const key of Object.keys(item)) {
+      if (key === 'id' || key === 'revision') continue;
+      if (!TIME_KEYS.includes(key)) throw Error('Invalid snapshot');
+      if (!freshTimestamp(item[key], now, maxAgeMs)) throw Error('Stale snapshot');
+    }
+    if (
+      typeof item.id !== 'string' ||
+      typeof item.revision !== 'string' ||
+      !item.revision.trim() ||
+      /[\r\n]/.test(item.revision) ||
+      snapshots.has(item.id) ||
+      sources.get(item.id)?.provider !== 'snapshot'
+    ) {
+      throw Error('Invalid snapshot');
+    }
+    snapshots.set(item.id, item.revision);
+  }
+  return snapshots;
+}
 
 async function request(fetcher,url,options) {
   const response = await fetcher(url,{...options,redirect:'error',signal:AbortSignal.timeout(15000)});
@@ -24,8 +82,16 @@ async function graphToken(env,fetcher) {
   return result.access_token;
 }
 
-export async function observe(s, env, fetcher, snapshots) {
-  if (s.provider === 'snapshot') return snapshots.get(s.id);
+export async function observe(s, env, fetcher, snapshots, now = Date.now()) {
+  if (s.provider === 'snapshot') {
+    const entry = snapshots.get(s.id);
+    if (entry && typeof entry === 'object') {
+      const stamp = TIME_KEYS.find(k => entry[k] !== undefined);
+      if (!stamp || !freshTimestamp(entry[stamp], now)) throw Error('Stale snapshot');
+      return entry.revision;
+    }
+    return entry;
+  }
   if (s.provider === 'github') {
     if (!env.SYNC_GITHUB_TOKEN) throw Error('Missing configuration');
     const url = new URL('https://api.github.com/repos/'+s.repository+'/commits');
@@ -65,17 +131,11 @@ export async function scan(p, sources, snapshots=new Map(), env=process.env, fet
 
 async function main() {
   process.chdir(fileURLToPath(new URL('../',import.meta.url)));
+  clearReports('sources.json', 'source-review.md');
   const p = inspect('.');
   if (p.findings.some(f=>f.severity==='error')) throw Error('Resolve workspace errors first');
   const sources = registry('.');
-  const snapshots = new Map();
-  if (process.env.SYNC_SNAPSHOT) {
-    const data = parse(fs.readFileSync(process.env.SYNC_SNAPSHOT,'utf8'),{maxAliasCount:0});
-    for (const item of data.sources) {
-      if (snapshots.has(item.id) || sources.get(item.id)?.provider !== 'snapshot') throw Error('Invalid snapshot');
-      snapshots.set(item.id,item.revision);
-    }
-  }
+  const snapshots = process.env.SYNC_SNAPSHOT ? loadSnapshot(process.env.SYNC_SNAPSHOT, sources) : new Map();
   const rows = await scan(p,sources,snapshots);
   const out = ['# Source review · '+new Date().toISOString().slice(0,10),'',
     'Compare the approved baseline and observed metadata in sources.json. A change does not establish approval.'];

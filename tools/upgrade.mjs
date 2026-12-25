@@ -40,6 +40,31 @@ function manifest(repo,ref,tree) {
   return data.version;
 }
 
+function ignoreRules(text) {
+  return text.split(/\r?\n/).filter(line => line.trim() !== '' && !line.trimStart().startsWith('#'));
+}
+
+function ignoreSatisfied(source, from, to, targetFile, hasBefore, hasAfter) {
+  if (!hasAfter) return false;
+  const beforeRules = hasBefore ? ignoreRules(git(source, ['show', from + ':.gitignore']).toString()) : [];
+  const afterRules = ignoreRules(git(source, ['show', to + ':.gitignore']).toString());
+  const targetRules = ignoreRules(fs.readFileSync(targetFile, 'utf8'));
+  const added = afterRules.filter(r => !beforeRules.includes(r));
+  const removed = beforeRules.filter(r => !afterRules.includes(r));
+  if (removed.some(r => targetRules.includes(r))) return false;
+  if (!added.every(r => targetRules.includes(r))) return false;
+  if (added.some(r => r.startsWith('!'))) {
+    let last = -1;
+    for (const r of afterRules) {
+      if (!targetRules.includes(r)) continue;
+      const idx = targetRules.indexOf(r, last + 1);
+      if (idx < last) return false;
+      last = idx;
+    }
+  }
+  return true;
+}
+
 export function upgrade({project,repo,from,to,apply=false}) {
   if (!repo || !to || !pin.test(to)) throw Error('Supply --repo and a full --to commit SHA');
   const target = fs.realpathSync(project);
@@ -65,9 +90,9 @@ export function upgrade({project,repo,from,to,apply=false}) {
   for (const file of new Set([...before.keys(),...after.keys()])) {
     const a=before.get(file), b=after.get(file), c=current.get(file);
     if (a===b) continue;
-    // Keep a customized ignore list if it already excludes generated reports.
+    // Keep a customized ignore list only when it already incorporates all ignore rule deltas.
     if (file === '.gitignore' && a!==c && c &&
-        fs.readFileSync(path.join(target,file),'utf8').split(/\r?\n/).includes('/reports/')) {
+        ignoreSatisfied(source, from, to, path.join(target, file), Boolean(a), Boolean(b))) {
       plan.alreadyCurrent.push(file);
       continue;
     }

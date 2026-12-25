@@ -15,6 +15,29 @@ const fields = {
   sharepoint: ['drive','item'],
   snapshot: []
 };
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const cleanCell = s => (s ?? '').trim().replace(/^`([\s\S]*)`$/, '$1').trim();
+
+function sameRevision(raw, expected) {
+  const c = cleanCell(raw);
+  if (!c) return false;
+  if (c === expected) return true;
+  if (((c.startsWith('"') && c.endsWith('"')) || (c.startsWith("'") && c.endsWith("'"))) && c.slice(1, -1) === expected) {
+    return true;
+  }
+  return false;
+}
+
+function citedRevisions(body, id) {
+  const re = new RegExp(
+    `(?:^|[^\\w-])\`?${esc(id)}\`?[,:]?\\s+(?:revision|rev|version|commit)\\s+(?:\`([^\`\\r\\n]+)\`|"([^"\\r\\n]+)"|'([^'\\r\\n]+)'|([^\\s.,;:)"'\`]+))`,
+    'gi'
+  );
+  const found = [];
+  let m;
+  while ((m = re.exec(body)) !== null) found.push(m[1] ?? m[2] ?? m[3] ?? m[4]);
+  return found;
+}
 
 export function registry(root) {
   const file = path.join(root,'sources.yaml');
@@ -44,16 +67,44 @@ export function knowledge(p) {
   try { sources = registry(root); }
   catch { note('sources','sources.yaml','Invalid source registry. Check unique IDs and provider fields','error'); return; }
   const claims = new Map();
+  const seenEdges = new Set(edges.map(([a, b]) => a + ':' + b));
+  const linkSource = (from, to) => {
+    const k = from + ':' + to;
+    if (!seenEdges.has(k)) {
+      seenEdges.add(k);
+      edges.push([from, to]);
+    }
+  };
   for (const n of nodes.values()) {
     const report = (type,message) => note(type,n.rel,message,'error',n.owner);
     if (n.source_refs !== undefined && !Array.isArray(n.source_refs)) report('references','Expected a source_refs list');
     for (const ref of Array.isArray(n.source_refs) ? n.source_refs : []) {
-      if (text(ref)) continue; // Existing free-text citations remain non-monitored.
+      if (text(ref)) {
+        for (const s of sources.values()) {
+          const revs = citedRevisions(ref, s.id);
+          if (!revs.length) continue;
+          linkSource(n.id, 'source:' + s.id);
+          if (revs.some(r => r !== s.revision)) report('consistency', 'Review citation against baseline for ' + s.id);
+        }
+        continue;
+      }
       if (!object(ref) || !validKey(ref.id) || !text(ref.revision) || !sources.has(ref.id)) {
         report('references','Invalid tracked source reference'); continue;
       }
-      edges.push([n.id,'source:'+ref.id]);
+      linkSource(n.id,'source:'+ref.id);
       if (sources.get(ref.id).revision !== ref.revision) report('consistency','Review citation against baseline for ' + ref.id);
+    }
+    if (sources.size && n.rel.endsWith('.md') && n.rel !== 'docs/sources.md') {
+      const fullPath = path.join(root, n.rel);
+      if (fs.existsSync(fullPath)) {
+        const body = read(fullPath).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+        for (const s of sources.values()) {
+          const revs = citedRevisions(body, s.id);
+          if (!revs.length) continue;
+          linkSource(n.id, 'source:' + s.id);
+          if (revs.some(r => r !== s.revision)) report('consistency', 'Review citation against baseline for ' + s.id);
+        }
+      }
     }
     if (n.facts === undefined) continue;
     if (!object(n.facts)) { report('consistency','Expected a facts mapping'); continue; }
@@ -71,6 +122,38 @@ export function knowledge(p) {
     const id = 'source:'+s.id;
     nodes.set(id,{id,rel:'sources.yaml',kind:'source',owner:s.owner});
     if (!edges.some(([,to])=>to===id)) note('orphans','sources.yaml','No tracked citations for ' + s.id,'warning',s.owner);
+  }
+  const sourceDoc = path.join(root, 'docs/sources.md');
+  if (sources.size && fs.existsSync(sourceDoc)) {
+    const rows = read(sourceDoc)
+      .split(/\r?\n/)
+      .filter(line => line.startsWith('|'))
+      .slice(2)
+      .map(row => row.split('|').slice(1, -1).map(s => s.trim()));
+    const byId = new Map();
+    for (const row of rows) {
+      const rowId = cleanCell(row[0]);
+      if (!rowId) continue;
+      if (byId.has(rowId)) {
+        note('consistency', 'docs/sources.md', 'Duplicate source ID ' + (validKey(rowId) ? rowId : 'entry'), 'error');
+      }
+      byId.set(rowId, row);
+    }
+    for (const s of sources.values()) {
+      const row = byId.get(s.id);
+      if (!row) {
+        note('consistency', 'docs/sources.md', 'Record monitored source ' + s.id, 'error', s.owner);
+        continue;
+      }
+      if (!sameRevision(row[3], s.revision)) {
+        note('consistency', 'docs/sources.md', 'Reconcile revision with sources.yaml for ' + s.id, 'error', s.owner);
+      }
+      const prov = (row[2] ?? '').toLowerCase();
+      const otherProviders = Object.keys(fields).filter(k => k !== s.provider);
+      if (!prov || (otherProviders.some(k => prov.includes(k)) && !prov.includes(s.provider))) {
+        note('consistency', 'docs/sources.md', 'Reconcile provider with sources.yaml for ' + s.id, 'error', s.owner);
+      }
+    }
   }
   const config = path.join(root,'workspace.yaml');
   if (sources.size && fs.existsSync(config)) {

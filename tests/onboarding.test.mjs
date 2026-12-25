@@ -89,3 +89,19 @@ test('init refuses a linked output before writing any file', t => {
   assert.match(run('init',1),/regular file/);
   assert.equal(fs.existsSync(file('workspace.yaml')),false);
 });
+
+test('validate rejects docs/sources.md revisions contradicting sources.yaml', t => {
+  const {read,put,run} = copy(t);
+  run('init');
+  const data = parse(read('workspace.yaml'));
+  data.sources = [{id:'DEMO-1',provider:'snapshot',alias:'Release register'}];
+  put('workspace.yaml', stringify(data));
+  put('sources.yaml', 'sources:\n  - id: DEMO-1\n    provider: snapshot\n    owner: Release team\n    revision: "1"\n');
+  put(
+    'docs/sources.md',
+    read('docs/sources.md') + '| DEMO-1 | Register | snapshot: Release register | 2 | Release team | Read-only |\n'
+  );
+  assert.match(run('validate', 1), /DEMO-1/);
+  put('docs/sources.md', read('docs/sources.md').replace('| 2 |', '| 1 |'));
+  run('validate', 0);
+});

@@ -12,6 +12,9 @@
   ["interactive session", "execution.requires_interaction", true],
   ["missing evidence", "evidence_and_audit", []],
   ["mutable revision", "implementation.revision", "main"],
+  ["manual implementation", "implementation.type", "manual"],
+  ["personal identity", "execution.identity_type", "personal"],
+  ["interactive identity", "execution.identity_type", "interactive session"],
   ["bad calendar date", "last-reviewed", "2026-02-29"],
   ["missing inputs", "inputs", []]
 ]

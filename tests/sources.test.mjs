@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { spawnSync } from 'node:child_process';
 import { inspect } from '../tools/health.mjs';
 import { registry } from '../tools/knowledge.mjs';
 import { scan } from '../tools/check-sources.mjs';
@@ -65,4 +66,128 @@ test('detects mismatched revisions, conflicting claims and invalid source IDs',t
   assert.ok(inspect(dir).findings.some(f=>f.message.includes('Invalid tracked')));
   fs.writeFileSync(path.join(dir,'sources.yaml'),'sources: [{id: bad, provider: example}]');
   assert.throws(()=>registry(dir));
+});
+
+test('failed source checks remove previous passing reports', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'source-cli-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const item of ['tools', 'examples/release-review']) {
+    if (item === 'tools') fs.cpSync('tools', path.join(dir, 'tools'), { recursive: true });
+    else fs.cpSync(item, dir, { recursive: true });
+  }
+  fs.symlinkSync(path.resolve('node_modules'), path.join(dir, 'node_modules'), 'junction');
+  const snap = path.join(dir, 'snapshot.yaml');
+  fs.writeFileSync(snap, `generated_at: "${new Date().toISOString()}"\nsources:\n  - id: DEMO-1\n    revision: "1"\n`);
+
+  const runCheck = (env = {}) =>
+    spawnSync(process.execPath, ['tools/check-sources.mjs'], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, ...env }
+    });
+
+  const first = runCheck({ SYNC_SNAPSHOT: snap });
+  assert.equal(first.status, 0, first.stdout + first.stderr);
+  assert.ok(fs.existsSync(path.join(dir, 'reports/sources.json')));
+
+  fs.writeFileSync(path.join(dir, 'sources.yaml'), 'sources: [{id: broken}]');
+  const second = runCheck({ SYNC_SNAPSHOT: snap });
+  assert.equal(second.status, 1);
+  assert.equal(fs.existsSync(path.join(dir, 'reports/sources.json')), false);
+});
+
+test('rejects offline snapshots with 2001 file mtime or stale timestamps even when revision matches', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'source-stale-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.cpSync('tools', path.join(dir, 'tools'), { recursive: true });
+  fs.cpSync('examples/release-review', dir, { recursive: true });
+  fs.symlinkSync(path.resolve('node_modules'), path.join(dir, 'node_modules'), 'junction');
+
+  const runCheck = snapFile =>
+    spawnSync(process.execPath, ['tools/check-sources.mjs'], {
+      cwd: dir,
+      encoding: 'utf8',
+      env: { ...process.env, SYNC_SNAPSHOT: snapFile }
+    });
+
+  // 1. Snapshot file whose filesystem mtime is in 2001
+  const oldMtimeSnap = path.join(dir, 'mtime-2001.yaml');
+  fs.writeFileSync(oldMtimeSnap, 'sources:\n  - id: DEMO-1\n    revision: "1"\n');
+  const y2001 = new Date('2001-09-09T01:46:40Z');
+  fs.utimesSync(oldMtimeSnap, y2001, y2001);
+  const resMtime = runCheck(oldMtimeSnap);
+  assert.equal(resMtime.status, 1, '2001 mtime snapshot must be rejected');
+
+  // 2. Freshly written file whose embedded generated_at timestamp is in 2001
+  const oldMetaSnap = path.join(dir, 'meta-2001.yaml');
+  fs.writeFileSync(oldMetaSnap, 'generated_at: "2001-09-09T01:46:40Z"\nsources:\n  - id: DEMO-1\n    revision: "1"\n');
+  const resMeta = runCheck(oldMetaSnap);
+  assert.equal(resMeta.status, 1, '2001 generated_at snapshot must be rejected');
+
+  // 3. Fresh snapshot within allowed age window succeeds
+  const freshSnap = path.join(dir, 'fresh.yaml');
+  fs.writeFileSync(freshSnap, `generated_at: "${new Date().toISOString()}"\nsources:\n  - id: DEMO-1\n    revision: "1"\n`);
+  const resFresh = runCheck(freshSnap);
+  assert.equal(resFresh.status, 0, resFresh.stdout + resFresh.stderr);
+});
+
+test('flags docs/sources.md and free-text source_refs that contradict monitored revisions', t => {
+  const dir = copy(t);
+  const sourcesDoc = path.join(dir, 'docs/sources.md');
+
+  // Contradicting revision in docs/sources.md must fail validation
+  fs.writeFileSync(
+    sourcesDoc,
+    [
+      '---',
+      'id: project-sources',
+      'owner: Example release team',
+      'status: draft',
+      'last-reviewed: 2026-12-25',
+      '---',
+      '',
+      '# Authoritative sources',
+      '',
+      '| ID | Purpose | Provider and alias | Revision | Owner role | Access limits |',
+      '| --- | --- | --- | --- | --- | --- |',
+      '| DEMO-1 | Fictional register | snapshot: demo | 2 | Example release team | Read-only |',
+      ''
+    ].join('\n')
+  );
+  let res = inspect(dir, '2026-12-25');
+  assert.ok(
+    res.findings.some(f => f.severity === 'error' && f.category === 'consistency' && f.file.endsWith('docs/sources.md')),
+    'expected consistency error when docs/sources.md revision contradicts sources.yaml'
+  );
+
+  // Matching revision (including backtick-wrapped revision) passes
+  fs.writeFileSync(
+    sourcesDoc,
+    fs.readFileSync(sourcesDoc, 'utf8').replace('| 2 |', '| `1` |')
+  );
+  res = inspect(dir, '2026-12-25');
+  assert.equal(
+    res.findings.some(f => f.severity === 'error' && f.file.endsWith('docs/sources.md')),
+    false
+  );
+
+  // Free-text source_refs string contradicting monitored source revision must also fail
+  const capFile = path.join(dir, 'catalog/check-release.yaml');
+  const capText = fs.readFileSync(capFile, 'utf8');
+  fs.writeFileSync(capFile, capText.replace('[{id: DEMO-1, revision: "1"}]', '["DEMO-1 revision 2"]'));
+  res = inspect(dir, '2026-12-25');
+  assert.ok(
+    res.findings.some(f => f.severity === 'error' && f.category === 'consistency' && f.file.endsWith('check-release.yaml')),
+    'expected consistency error when free-text source_refs contradicts sources.yaml'
+  );
+  fs.writeFileSync(capFile, capText);
+
+  // Markdown prose citing contradicting revision for monitored source must also fail
+  const sysFile = path.join(dir, 'docs/systems/register.md');
+  fs.writeFileSync(sysFile, fs.readFileSync(sysFile, 'utf8').replace('DEMO-1 revision 1', 'DEMO-1 revision 9'));
+  res = inspect(dir, '2026-12-25');
+  assert.ok(
+    res.findings.some(f => f.severity === 'error' && f.category === 'consistency' && f.file.endsWith('register.md')),
+    'expected consistency error when document prose contradicts monitored source revision'
+  );
 });
