@@ -37,7 +37,7 @@ function anchorsOf(file, cache) {
   return anchors;
 }
 
-export async function lintDocs() {
+export async function lintDocs({ records = true } = {}) {
   let ok = true;
   const diagrams = [];
   const anchorCache = new Map();
@@ -57,7 +57,12 @@ export async function lintDocs() {
     if (file.endsWith('.mmd')) diagrams.push([file, text]);
     if (!file.endsWith('.md')) continue;
     const body = text.replace(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/, (header) => '\n'.repeat(header.split(/\r?\n/).length - 1));
+    const conflict = text.split(/\r?\n/).findIndex(line => /^(?:<{7}|>{7}) /.test(line));
+    if (conflict !== -1) report(file, 'unresolved merge conflict, line ' + (conflict + 1));
+    let start = 0;
     for (const token of markdown.parse(body, {})) {
+      // Table cells carry no position of their own. Use the row they are in.
+      if (token.map) start = token.map[0];
       if (token.type === 'fence' && /^mermaid(?:\s|$)/i.test(token.info.trim())) {
         diagrams.push([file + ':' + (token.map[0] + 1), token.content]);
       }
@@ -80,14 +85,14 @@ export async function lintDocs() {
             }
           }
         } catch {
-          report(file, 'invalid local link near line ' + (token.map ? token.map[0] + 1 : 1));
+          report(file, 'invalid local link near line ' + (start + 1));
         }
       }
     }
   }
 
   if (!ok) return false;
-  for (const root of roots()) project(root, (file, message) => report(path.join(root, file), message));
+  if (records) for (const root of roots()) project(root, (file, message) => report(path.join(root, file), message));
 
   if (diagrams.length) {
     const dom = new JSDOM();

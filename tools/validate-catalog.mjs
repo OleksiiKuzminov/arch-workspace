@@ -86,7 +86,7 @@ function planClaudeSkills(write, onError) {
   return actions;
 }
 
-export function validateCatalog({ write = false } = {}) {
+export function validateCatalog({ write = false, log = line => console.error(line) } = {}) {
   const ajv = new Ajv({ allErrors: true, strict: true });
   ajv.addFormat('date', validDate);
   const validate = ajv.compile(JSON.parse(read('catalog/schema.json')));
@@ -94,13 +94,13 @@ export function validateCatalog({ write = false } = {}) {
   let failed = false;
   const skillActions = planClaudeSkills(write, (file, message) => {
     failed = true;
-    console.error(file + ': ' + message);
+    log(file + ': ' + message);
   });
 
   for (const root of roots()) {
     function report(file, message) {
       failed = true;
-      console.error(path.join(root, file) + ': ' + message);
+      log(path.join(root, file).replaceAll('\\', '/') + ': ' + message);
     }
     const { docs, refs, sync, local, absolute } = project(root, report, write, pendingWrites);
     const entries = [];

@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Generic starter for AI Solution Architect work on any project: document workflows, systems, and integrations; record decisions; and keep a catalog of capabilities that later automation can use.
+Workspace for AI Solution Architect work: document workflows, systems, and integrations; record decisions; and keep a catalog of capabilities that later automation can use.
 
-This repository is project-agnostic. Do not treat example placeholders as facts about a real system.
+A folder with `workspace.yaml` is a project. Without it, this is the reusable starter, which stays project-agnostic. Do not treat example placeholders as facts about a real system.
 
 ## Project onboarding
 

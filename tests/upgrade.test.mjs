@@ -96,6 +96,17 @@ test('a README the project has edited neither blocks an upgrade nor changes',t=>
   assert.equal(JSON.parse(fs.readFileSync(path.join(opts.project,'.workspace-base.json'),'utf8')).commit,opts.to);
 });
 
+test('accepts a release tag and records its commit',t=>{
+  const opts = fixture(t);
+  git(opts.repo,'tag','-a','v1.0.0','-m','release');
+  const plan = upgrade({...opts,to:'v1.0.0',apply:true});
+  assert.equal(plan.to,opts.to);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(opts.project,'.workspace-base.json'),'utf8')).commit,opts.to);
+  assert.throws(()=>upgrade({...opts,from:undefined,to:'v9.9.9'}),/v9\.9\.9.*git fetch --tags/s);
+  git(opts.repo,'tag','v3.0.0');
+  assert.throws(()=>upgrade({...opts,from:undefined,to:'v3.0.0'}),/v3\.0\.0.*1\.0\.0/s);
+});
+
 test('refuses floating revisions, reversed ancestry and writes on main',t=>{
   const opts = fixture(t);
   assert.throws(()=>upgrade({...opts,to:'main'}));

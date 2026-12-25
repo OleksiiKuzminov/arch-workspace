@@ -9,7 +9,7 @@ Use the repository root as the working directory. Read `AGENTS.md`, `docs/glossa
 
 ## Choose a mode
 
-- **init** starts a project copy. In the reusable starter, agree the destination folder first, then create the project with `npm run workspace:create -- <folder>` and continue there. When `workspace.yaml` exists, resume in update mode. Keep the reusable starter generic. If the intended project copy is unclear, clarify the destination before saving project details.
+- **init** starts a project copy. In the reusable starter, agree the destination folder first, then create the project with `npm run workspace:create -- <folder> --name "<project name>"`. Run the next steps it prints, except the commit, which needs the user's request. Then continue in that folder. When `workspace.yaml` exists, resume in update mode. Keep the reusable starter generic. If the intended project copy is unclear, clarify the destination before saving project details.
 - **update** inspects the existing configuration and edits only the facts, questions, tools and priorities affected by the request. If configuration is missing, offer to initialize it from existing approved summaries.
 - **doctor** follows [validation](references/validation.md) and returns findings only. Never edit, regenerate, install, authenticate or contact external systems in this mode.
 

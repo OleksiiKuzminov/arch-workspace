@@ -77,6 +77,18 @@ test('a new project is only asked to review its own pages', { skip }, t => {
   assert.ok(due('2099-01-01').some(f => f.file.endsWith('docs/glossary.md')));
 });
 
+test('a downloaded ZIP and a request for help get instructions', { skip }, t => {
+  const { base, repo, create } = starter(t);
+  const help = create('--help');
+  assert.equal(help.status, 0);
+  assert.match(help.log, /npm run workspace:create -- \.\.\/my-project --name/);
+  const made = create(path.join(base, 'pay ments'));
+  assert.ok(made.log.includes('cd "' + path.join(base, 'pay ments') + '"'), made.log);
+  assert.match(made.log, /git init -b main/);
+  fs.rmSync(path.join(repo, '.git'), { recursive: true });
+  assert.match(create(path.join(base, 'payments')).log, /ZIP.*git clone/s);
+});
+
 test('accepts a freshly cloned empty repository as the target', { skip }, t => {
   const { base, git, create } = starter(t);
   const project = path.join(base, 'cloned');
@@ -100,7 +112,7 @@ test('refuses unsafe targets and leaves them untouched', { skip }, t => {
   const used = path.join(base, 'used');
   fs.mkdirSync(used);
   fs.writeFileSync(path.join(used, 'notes.md'), 'mine');
-  assert.match(create(used).log, /not empty/);
+  assert.match(create(used).log, /not empty.*notes\.md.*new folder/s);
   assert.deepEqual(fs.readdirSync(used), ['notes.md']);
   assert.match(create(path.join(repo, 'inner')).log, /outside the starter/);
   assert.equal(fs.existsSync(path.join(repo, 'inner')), false);
@@ -120,6 +132,10 @@ test('refuses to create a project from a project copy', { skip }, t => {
   commit(repo, 'looks like a copy');
   const project = path.join(base, 'payments');
   assert.match(create(project).log, /Run this from the starter/);
+  // A person may have run workspace:init in the starter itself.
+  fs.rmSync(path.join(repo, '.workspace-base.json'));
+  fs.writeFileSync(path.join(repo, 'workspace.yaml'), 'version: 1\n');
+  assert.match(create(project).log, /workspace\.yaml.*workspace:init/s);
   assert.equal(fs.existsSync(project), false);
 });
 
