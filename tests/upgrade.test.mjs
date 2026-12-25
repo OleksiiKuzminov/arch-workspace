@@ -200,6 +200,43 @@ test('preserves local registry and custom ignore entries',t=>{
   );
 });
 
+test('files that only the project has never block an upgrade, whatever their name or type',t=>{
+  const opts = fixture(t);
+  const own = ['templates/our template.md','templates/angebot (größe).md','.agents/skills/our skill/SKILL.md','.github/workflows/deploy [prod].yml'];
+  for (const file of own) put(opts.project,file,'ours');
+  fs.mkdirSync(path.join(opts.project,'.claude/skills'),{recursive:true});
+  fs.symlinkSync('../../docs',path.join(opts.project,'.claude/skills/notes'));
+  fs.symlinkSync('../docs/context.md',path.join(opts.project,'templates/context.md'));
+  commit(opts.project);
+  const plan = upgrade({...opts,apply:true});
+  assert.deepEqual(plan.conflicts,[]);
+  assert.equal(plan.applied,true);
+  for (const file of own) assert.equal(fs.readFileSync(path.join(opts.project,file),'utf8').trim(),'ours');
+  assert.equal(fs.readlinkSync(path.join(opts.project,'.claude/skills/notes')),'../../docs');
+});
+
+test('a project link in place of a starter file or folder is a named conflict',t=>{
+  const opts = fixture(t);
+  const outside = path.join(path.dirname(opts.project),'outside');
+  fs.mkdirSync(outside);
+  fs.symlinkSync(outside,path.join(opts.project,'templates'));
+  fs.rmSync(path.join(opts.project,'tools/example.mjs'));
+  fs.symlinkSync('../docs/context.md',path.join(opts.project,'tools/example.mjs'));
+  commit(opts.project);
+  const plan = upgrade({...opts,apply:true});
+  assert.equal(plan.applied,false);
+  assert.deepEqual(plan.conflicts.sort(),['templates','tools/example.mjs']);
+  assert.deepEqual(fs.readdirSync(outside),[]);
+  assert.equal(git(opts.project,'status','--porcelain'),'');
+});
+
+test('an unsupported file in the starter release is named',t=>{
+  const opts = fixture(t);
+  put(opts.repo,'templates/new template.md','new');
+  opts.to = commit(opts.repo);
+  assert.throws(()=>upgrade(opts),/templates\/new template\.md/);
+});
+
 test('the command prints a readable preview, and JSON on request',t=>{
   const opts = fixture(t);
   const run = (...args)=>spawnSync(process.execPath,[path.resolve('tools/upgrade.mjs'),'--repo',opts.repo,'--from',opts.from,'--to',opts.to,...args],
