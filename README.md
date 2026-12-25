@@ -35,7 +35,25 @@ Project MCP files are present and empty:
 
 No servers are enabled. Add a wiki, tracker, or other server later, and keep tokens in environment variables.
 
-## Start a project
+## Guided onboarding
+
+In a separate project copy, install the locked dependencies with `npm ci --ignore-scripts`. Ask your agent to use [init-workspace](.agents/skills/init-workspace/SKILL.md). If discovery is unavailable, point the agent to that file directly.
+
+| Mode | Prompt |
+| --- | --- |
+| Initialize | “Use init-workspace to interview me about this project. Inspect existing docs first, then set up the context, tool recommendations and initial work plan.” |
+| Update | “Use init-workspace in update mode. Resume pending topics and update only the source and tooling sections that changed.” |
+| Diagnose | “Use init-workspace in doctor mode. Report missing context, unresolved decisions and tool setup gaps without changing files.” |
+
+You can answer **unknown**, **skip** or **discover automatically**. The agent records interview progress in `workspace.yaml`, project instructions in `PROJECT.md` and supporting records in `docs/`. Installing tools, connecting servers or changing permissions requires separate authorization.
+
+The conversation handles the interview and targeted updates. The local commands work offline after dependency installation.
+
+- `npm run workspace:init` creates only missing project files. Existing notes and client configurations are preserved.
+- `npm run workspace:doctor` reads local setup and reports gaps. It does not test external connections.
+- `npm run validate-workspace` checks the [template](.agents/skills/init-workspace/assets/workspace.yaml) and any active configuration against the [schema](workspace.schema.json). Each source entry uses `id`, `provider` and `alias`. Priorities are ordered work item IDs. The generic starter needs no active configuration.
+
+## Start a project manually
 
 1. Make a separate project copy. Keep the starter and its examples generic. Read the [classification rules](docs/glossary.md).
 2. Fill in [context](docs/context.md), [requirements](docs/requirements/README.md) and [open questions](docs/open-questions.md) using approved summaries.
@@ -47,6 +65,7 @@ No servers are enabled. Add a wiki, tracker, or other server later, and keep tok
 
 | Task | Skills |
 | --- | --- |
+| Onboard, resume or diagnose a project | `init-workspace` |
 | Clarify scope and document the current process | `requirements-analysis`, `workflow-doc`, `system-card`, `integration-spec` |
 | Assess a candidate for automation | `catalog-entry`, `automation-readiness` |
 | Compare options and make a recommendation | `spike-research`, `architecture-review`, `adr-writer` |

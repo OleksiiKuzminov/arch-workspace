@@ -15,7 +15,7 @@ function report(file, message) {
 }
 
 for (const file of files('.')) {
-  if (!/\.(?:md|mmd|ya?ml|toml|jsonc?|sh|m?js|ts|py|txt|env|ini)$/i.test(file) && !/^\.env/.test(path.basename(file))) continue;
+  if (!/\.(?:md(?:\.in)?|mmd|ya?ml|toml|jsonc?|sh|m?js|ts|py|txt|env|ini)$/i.test(file) && !/^\.env/.test(path.basename(file))) continue;
   const text = read(file);
   const hits = text.split(/\r?\n/).flatMap((line, i) => secret.test(line) ? [i + 1] : []);
   if (hits.length) {

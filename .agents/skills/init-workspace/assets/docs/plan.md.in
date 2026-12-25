@@ -1,0 +1,13 @@
+---
+id: project-plan
+owner: unassigned
+status: draft
+last-reviewed: {{date}}
+---
+
+# Initial work plan
+
+Order by priority. Use the same IDs in workspace.yaml.
+
+| ID | Outcome | Owner role | Depends on | Next action | Done when |
+| --- | --- | --- | --- | --- | --- |

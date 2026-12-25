@@ -6,6 +6,10 @@ Generic starter for AI Solution Architect work on any project: document workflow
 
 This repository is project-agnostic. Do not treat example placeholders as facts about a real system.
 
+## Project onboarding
+
+For a new project, a context update or a health check, use [init-workspace](.agents/skills/init-workspace/SKILL.md). When present, read `PROJECT.md` and `workspace.yaml` before project work. Keep project details there and in the project docs. The shared rules still apply. Resume missing topics from the existing configuration. Doctor mode is read-only.
+
 ## Map
 
 - `docs/index.md` — map of documentation
