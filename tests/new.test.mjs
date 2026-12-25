@@ -112,3 +112,18 @@ test('decision, design, spike and review scaffolds offer reference fields that l
   const { findings } = inspect(dir, new Date().toISOString().slice(0, 10));
   assert.deepEqual(findings.filter(f => ['orphans', 'references'].includes(f.category)), []);
 });
+
+test('a record that is still its template is reported once, until someone fills it in', t => {
+  const { dir, run } = setup(t);
+  const kinds = ['system', 'workflow', 'adr', 'requirement', 'spike', 'review', 'rfc', 'capability'];
+  for (const kind of kinds) assert.equal(run('new', kind, kind + '-probe').status, 0);
+  assert.equal(run('new', 'integration', 'orders', '--system', 'system-probe').status, 0);
+  const empty = () => inspect(dir, new Date().toISOString().slice(0, 10)).findings.filter(f => f.category === 'template');
+  assert.equal(empty().length, kinds.length + 1);
+  assert.ok(empty().every(f => f.severity === 'warning'));
+  const file = path.join(dir, 'docs/workflows/workflow-probe/workflow.md');
+  const { findings } = inspect(dir, new Date().toISOString().slice(0, 10));
+  assert.deepEqual(findings.filter(f => f.file.includes('workflow-probe')).map(f => f.category), ['template']);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('## Sources and roles', '## Sources and roles\n\nThe agent opens the request.'));
+  assert.ok(!empty().some(f => f.file.includes('workflow-probe')));
+});

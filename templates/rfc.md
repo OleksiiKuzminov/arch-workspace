@@ -32,6 +32,8 @@ decision_refs: []
 
 ## Open questions
 
+List register IDs, and any question not already stated above.
+
 ## ADR links
 
 ## Implementation handoff

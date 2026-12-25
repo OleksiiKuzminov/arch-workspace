@@ -64,7 +64,8 @@ export function reconcileSourceRecords({ sources, sourceDocText = null, ws = nul
       }
     }
   }
-  if (ws !== null) {
+  // Projects made before 2.1.0 also list sources in workspace.yaml.
+  if (ws !== null && 'sources' in ws) {
     for (const s of sources.values()) {
       if (!Array.isArray(ws.sources) || !ws.sources.some(x => x.id === s.id && String(x.provider).toLowerCase() === s.provider)) {
         onIssue('sources.yaml', 'Reconcile source ID and provider for ' + s.id, s.owner);

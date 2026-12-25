@@ -32,4 +32,6 @@ review-interval-days: 90
 
 ## Open questions
 
+List register IDs, and any question not already stated above.
+
 <!-- For complex workflows, link evidence.md, gap-analysis.md or workflow.mmd as needed. -->

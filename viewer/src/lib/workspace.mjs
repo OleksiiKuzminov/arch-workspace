@@ -11,7 +11,7 @@ import { capabilityHtml, capabilitySummary } from './capability.mjs';
 import { sayDate } from './date.mjs';
 import { fileLink } from './files.mjs';
 import { groupOf, kindName, KINDS, label } from './kinds.mjs';
-import { escape, figure, inline, recordLink, render } from './markdown.mjs';
+import { escape, figure, inline, plainText, recordLink, render } from './markdown.mjs';
 
 const REGISTER = 'docs/open-questions.md';
 const day = 86400000;
@@ -47,7 +47,7 @@ function questions(root) {
     const id = cleanCell(row[0]) || 'row-' + (i + 1);
     const closed = /^(closed|resolved|answered|done)$/i.test(row[5] ?? '');
     return {
-      id, kind: 'question', rel: REGISTER, title: cleanCell(row[1]) || id, owner: row[2], status: closed ? 'answered' : 'open',
+      id, kind: 'question', rel: REGISTER, title: plainText(row[1]) || id, owner: row[2], status: closed ? 'answered' : 'open',
       blocks: row[3], next: row[4], answer: row[6], line: lines.findIndex(l => l.startsWith('|') && cleanCell(l.split('|')[1]) === id) + 1
     };
   });
@@ -169,7 +169,7 @@ export function loadProject(root, { today = new Date().toISOString().slice(0, 10
     if (r.kind === 'question') {
       const env = environment(r), part = (title, text) => text?.trim() ? `<h2>${title}</h2><p>${inline(text, env)}</p>` : '';
       r.html = part('Answer', r.answer) + part('Next check', r.next) + part('Blocks', r.blocks);
-      r.summary = r.status === 'open' ? (r.next ? 'Next: ' + cleanCell(r.next) : '') : cleanCell(r.answer);
+      r.summary = r.status === 'open' ? (r.next ? 'Next: ' + plainText(r.next) : '') : plainText(r.answer);
       r.text = [r.blocks, r.next, r.answer].filter(Boolean).join('\n');
     } else if (r.kind === 'diagram') {
       r.html = figure(r.source);

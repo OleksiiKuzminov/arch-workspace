@@ -228,3 +228,17 @@ test('failed health checks never leave previous passing JSON or graph reports in
     assert.ok(fourthJson.impact.includes(expected), 'missing impact for ' + expected);
   }
 });
+
+test('reports an ID that two people used for different questions or work items', t => {
+  const dir = fixture(t);
+  const file = path.join(dir, 'docs/open-questions.md');
+  const text = fs.readFileSync(file, 'utf8').trimEnd();
+  const repeated = () => inspect(dir, '2026-12-25').findings.filter(f => /^Repeated ID/.test(f.message));
+  assert.deepEqual(repeated(), []);
+  fs.writeFileSync(file, text + '\n| Q1 | Another SYNTHETIC question? | Release lead | Nothing | None | open | |\n');
+  const [found, ...others] = repeated();
+  assert.deepEqual(others, []);
+  assert.equal(found.message, 'Repeated ID Q1. Give one of the rows a new ID');
+  assert.equal(found.severity, 'warning');
+  assert.ok(found.file.endsWith('docs/open-questions.md'));
+});

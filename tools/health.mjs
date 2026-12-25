@@ -42,6 +42,20 @@ function untracked(tokens, offset) {
 }
 const registered = text => /open-questions\.md/.test(text);
 
+// The scaffolder fills in the ID, title, owner and dates. A record with nothing else is still its template.
+const templates = {system:'system-card.md', integration:'integration-spec.md', workflow:'workflow.md', decision:'adr.md',
+  requirement:'requirement.md', spike:'spike.md', review:'review.md', design:'rfc.md'};
+function prose(text) {
+  return text.replaceAll('\r\n','\n').replace(/^---\n[\s\S]*?\n---\n/,'').replace(/^# .*$/m,'').trim();
+}
+function untouched(root, n) {
+  const template = path.join(root,'templates',n.kind === 'capability' ? 'catalog-entry.yaml' : templates[n.kind] || '');
+  if (!n.kind || !fs.statSync(template,{throwIfNoEntry:false})?.isFile()) return false;
+  if (n.kind !== 'capability') return prose(read(path.join(root,n.rel))) === prose(read(template));
+  const facts = file => JSON.stringify({...parse(read(file)), id:0, name:0, owner:0, status:0, 'last-reviewed':0});
+  return facts(path.join(root,n.rel)) === facts(template);
+}
+
 export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   const findings = [], edges = [], nodes = new Map();
   function note(category, file, message, severity = 'warning', owner = 'unassigned') {
@@ -74,6 +88,7 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   const inherited = n => fs.existsSync(absolute('.workspace-base.json')) && n.owner === 'Workspace maintainers';
   const byFile = new Map([...nodes.values()].map(n => [n.rel, n.id]));
   const links = new Map();
+  const empty = new Set();
   function connect(from,to) {
     if (from !== to) links.set(from + ':' + to, [from,to]);
   }
@@ -90,6 +105,10 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
       continue;
     }
     const report = (category, msg, severity) => note(category,n.rel,msg,severity,n.owner);
+    if (untouched(root,n)) {
+      empty.add(n.id);
+      report('template','Still an empty template. Fill it in or delete it');
+    }
     const interval = n['review-interval-days'] ?? 90;
     const date = n['last-reviewed'];
     if (!Number.isSafeInteger(interval) || interval < 1) {
@@ -103,8 +122,8 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
         n.due = new Date(Date.parse(date) + interval*day).toISOString().slice(0,10);
       }
     }
-    if (n.kind === 'decision' && n.status === 'proposed') report('decisions','Decision awaiting owner review','info');
-    if (n.kind && n.owner === 'unassigned') report('ownership','Assign an accountable role');
+    if (n.kind === 'decision' && n.status === 'proposed' && !empty.has(n.id)) report('decisions','Decision awaiting owner review','info');
+    if (n.kind && n.owner === 'unassigned' && !empty.has(n.id)) report('ownership','Assign an accountable role');
     for (const type of kinds) {
       const field = type + '_refs';
       if (!(field in n)) continue;
@@ -155,7 +174,7 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   edges.push(...links.values());
   const connected = new Set(edges.flat());
   for (const n of nodes.values()) {
-    if ((n.kind || n.rel.startsWith('architecture/design/')) && !connected.has(n.id) && n.status !== 'retired') {
+    if ((n.kind || n.rel.startsWith('architecture/design/')) && !connected.has(n.id) && !empty.has(n.id) && n.status !== 'retired') {
       note('orphans',n.rel,'No dependency or incoming link outside generated indexes','warning',n.owner);
     }
   }
@@ -164,7 +183,15 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   const table = file => (fs.existsSync(absolute(file)) ? parseTable(read(absolute(file))) : []);
   for (const row of table('docs/open-questions.md')) {
     if (!/^(closed|resolved|answered|done)$/i.test(row[5])) {
-      note('questions','docs/open-questions.md','Follow up ' + (id.test(row[0]) ? row[0] : 'question'),'info',row[2]);
+      const name = cleanCell(row[0]);
+      note('questions','docs/open-questions.md','Follow up ' + (id.test(name) ? name : 'question'),'info',row[2]);
+    }
+  }
+  // Two branches can take the same next number, and Git merges both rows without a conflict.
+  for (const file of ['docs/open-questions.md','docs/plan.md']) {
+    const names = table(file).map(row => cleanCell(row[0])).filter(name => id.test(name));
+    for (const name of new Set(names.filter((n,i) => names.indexOf(n) !== i))) {
+      note('consistency',file,'Repeated ID ' + name + '. Give one of the rows a new ID');
     }
   }
   if (fs.existsSync(absolute('workspace.yaml'))) {
@@ -174,8 +201,9 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
       const compare = (file,left,right) => {
         if (JSON.stringify(left) !== JSON.stringify(right)) note('consistency',file,'Reconcile IDs with workspace.yaml','error');
       };
-      compare('docs/plan.md',ids('docs/plan.md'),ws.priorities);
-      compare('docs/sources.md',ids('docs/sources.md').sort(),ws.sources.map(s=>s.id).sort());
+      // Projects made before 2.1.0 repeat these IDs in workspace.yaml. New ones keep them on their own page.
+      if (ws.priorities) compare('docs/plan.md',ids('docs/plan.md'),ws.priorities);
+      if (ws.sources) compare('docs/sources.md',ids('docs/sources.md').sort(),ws.sources.map(s=>s.id).sort());
       const pending = ws.onboarding.pending.filter(topic => id.test(topic));
       if (pending.length) note('onboarding','workspace.yaml','Ask init-workspace to continue with: ' + pending.join(', '),'info');
       const ctx = docs.get('context');

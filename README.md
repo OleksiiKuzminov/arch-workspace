@@ -79,7 +79,7 @@ The conversation handles the interview and targeted updates. The local commands 
 
 - `npm run workspace:init` creates only missing project files. Existing notes and client configurations are preserved.
 - `npm run workspace:doctor` reads local setup and reports gaps. It does not test external connections.
-- `npm run validate-workspace` checks the [template](.agents/skills/init-workspace/assets/workspace.yaml) and any active configuration against the [schema](workspace.schema.json). Each source entry uses `id`, `provider` and `alias`. Priorities are ordered work item IDs. The generic starter needs no active configuration.
+- `npm run validate-workspace` checks the [template](.agents/skills/init-workspace/assets/workspace.yaml) and any active configuration against the [schema](workspace.schema.json). The generic starter needs no active configuration.
 
 ## Start a project manually
 

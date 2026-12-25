@@ -5,11 +5,11 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { stringify } from 'yaml';
-import { linkSkills } from './validate-catalog.mjs';
+import { linkSkills, validateCatalog } from './validate-catalog.mjs';
 import { runWorkspace } from './workspace.mjs';
 
 // Left out of a project. Upgrades read this list from the baseline record and skip the same paths.
-export const omitted = ['README.md', 'examples/', 'tests/', '.github/workflows/pages.yml'];
+export const omitted = ['README.md', 'examples/', 'tests/', '.github/workflows/pages.yml', 'architecture/adrs/0002-optional-documentation-viewer.md'];
 const readme = '.agents/skills/init-workspace/assets/README.md.in';
 const usage = `Create a clean project from this starter: npm run workspace:create -- <folder> [--name "<project name>"]
 
@@ -93,6 +93,8 @@ export function create({ root, folder, name, today = new Date().toISOString().sl
     for (const file of ['docs/context.md', 'docs/open-questions.md']) {
       edit(file, text => text.replace(/^last-reviewed: .*$/m, 'last-reviewed: ' + today));
     }
+    // The exported indexes still list what was left out.
+    if (!validateCatalog({ write: true })) throw Error('The new project did not pass its own check');
     fs.writeFileSync(inTarget('.workspace-base.json'), JSON.stringify({ commit, version, omitted }, null, 2) + '\n', { flag: 'wx' });
   } catch (error) {
     process.chdir(started);
@@ -137,6 +139,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log('\nThen open the project folder in your AI agent and say:\n  Use init-workspace to interview me about this project.');
   } catch (error) {
     console.error(error.stderr?.length ? 'Could not read or export the starter commit. ' + error.stderr.trim() : error.message);
+    if (['EPERM', 'EACCES'].includes(error.code)) {
+      console.error('If an AI agent ran this, its sandbox may only allow changes in the starter folder. Approve the command, or run it in your own terminal.');
+    }
     process.exitCode = 1;
   }
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { upgrade } from '../tools/upgrade.mjs';
 
 function git(dir,...args) {
@@ -199,3 +199,42 @@ test('preserves local registry and custom ignore entries',t=>{
     '1.1.0'
   );
 });
+
+test('the command prints a readable preview, and JSON on request',t=>{
+  const opts = fixture(t);
+  const run = (...args)=>spawnSync(process.execPath,[path.resolve('tools/upgrade.mjs'),'--repo',opts.repo,'--from',opts.from,'--to',opts.to,...args],
+    {cwd:opts.project,encoding:'utf8'});
+  const preview = run();
+  assert.equal(preview.status,0,preview.stderr);
+  assert.match(preview.stdout,/Preview only.*nothing was changed/s);
+  assert.match(preview.stdout,/change {2}tools\/example\.mjs/);
+  assert.match(preview.stdout,/--apply/);
+  assert.equal(JSON.parse(run('--json').stdout).to,opts.to);
+  put(opts.project,'tools/example.mjs','mine');
+  commit(opts.project);
+  const blocked = run();
+  assert.equal(blocked.status,2);
+  assert.match(blocked.stdout,/conflict {2}tools\/example\.mjs/);
+  assert.match(blocked.stdout,/Nothing can be applied until/);
+});
+
+test('a folder that cannot be written leaves the project untouched',
+  {skip:process.platform==='win32' || process.getuid?.()===0},t=>{
+    const opts = fixture(t);
+    const skill = '.agents/skills/probe/SKILL.md';
+    put(opts.repo,skill,'one');
+    const from = commit(opts.repo);
+    for (const file of ['tools/example.mjs','.gitignore','templates/add.md','starter.json',skill]) {
+      put(opts.project,file,git(opts.repo,'show',from+':'+file));
+    }
+    commit(opts.project);
+    put(opts.repo,skill,'two');
+    put(opts.repo,'tools/example.mjs','three');
+    const to = commit(opts.repo);
+    const folder = path.join(opts.project,'.agents/skills/probe');
+    fs.chmodSync(folder,0o555);
+    try {
+      assert.throws(()=>upgrade({project:opts.project,repo:opts.repo,from,to,apply:true}),/Cannot write to \.agents\/skills\/probe.*sandbox/s);
+    } finally { fs.chmodSync(folder,0o755); }
+    assert.equal(git(opts.project,'status','--porcelain'),'');
+  });

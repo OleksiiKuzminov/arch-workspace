@@ -37,3 +37,5 @@ Record the pattern only. Never record secrets.
 Link the sequence diagram when available.
 
 ## Open questions
+
+List register IDs, and any question not already stated above.

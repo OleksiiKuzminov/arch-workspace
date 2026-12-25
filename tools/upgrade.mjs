@@ -170,6 +170,16 @@ export function upgrade({project,repo,from,to,apply=false}) {
   if (!apply || plan.conflicts.length || from===to) return plan;
   const branch = git(target,['branch','--show-current']).toString().trim();
   if (!branch || ['main','master'].includes(branch)) throw Error('Use a dedicated upgrade branch');
+  // git apply stops halfway when a folder is read-only, as .agents is in some agents' sandboxes. Try each folder first.
+  for (const dir of new Set(plan.changes.map(file=>path.posix.dirname(file)))) {
+    let existing = dir;
+    while (!stat(path.join(target,existing))) existing = path.posix.dirname(existing);
+    try { fs.rmdirSync(fs.mkdtempSync(path.join(target,existing,'.upgrade-'))); }
+    catch {
+      throw Error('Cannot write to ' + existing + ', so nothing was changed.\n' +
+        'If an AI agent ran this, its sandbox may protect that folder. Approve the command, or run it in your own terminal.');
+    }
+  }
   const patch = plan.changes.length ? git(source,['diff','--no-ext-diff','--no-textconv','--no-renames',
     '--binary','--full-index',from,to,'--',...plan.changes]) : null;
   if (patch) git(target,['apply','--check','--whitespace=nowarn','-'],patch);
@@ -197,13 +207,27 @@ export function upgrade({project,repo,from,to,apply=false}) {
   return plan;
 }
 
+function summary({previous,version,to,changes,conflicts,createEmptyRegistry,applied}) {
+  const list = (label,items)=>items.map(item=>'  ' + label + '  ' + item);
+  const lines = ['Upgrade from ' + previous + ' to ' + version + ', commit ' + to];
+  if (conflicts.length) {
+    lines.push(...list('conflict',conflicts),'Nothing can be applied until these are resolved. The upgrade guide explains how.');
+  } else if (!changes.length && !createEmptyRegistry && !applied) lines.push('No files to change.');
+  else {
+    lines.push(...list('change',changes),...(createEmptyRegistry ? list('create',['sources.yaml']) : []));
+    lines.push(applied ? 'Applied. Run npm ci --ignore-scripts and npm run check, then review the diff.'
+      : 'Preview only, nothing was changed. Add --apply on a separate branch to apply it.');
+  }
+  return lines.join('\n');
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const {values} = parseArgs({options:{
-      repo:{type:'string'}, from:{type:'string'}, to:{type:'string'}, apply:{type:'boolean'}
+      repo:{type:'string'}, from:{type:'string'}, to:{type:'string'}, apply:{type:'boolean'}, json:{type:'boolean'}
     }});
     const result = upgrade({project:process.cwd(),...values});
-    console.log(JSON.stringify(result,null,2));
+    console.log(values.json ? JSON.stringify(result,null,2) : summary(result));
     if (result.conflicts.length) process.exitCode = 2;
   } catch (error) {
     console.error(error.stderr?.length || error instanceof SyntaxError ?
