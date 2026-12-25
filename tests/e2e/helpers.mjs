@@ -457,10 +457,13 @@ export function freePort() {
   });
 }
 
-export async function waitForHttp(url, timeoutMs = 180000) {
+export async function waitForHttp(url, timeoutMs = 180000, child) {
   const start = Date.now();
   let last = '';
   while (Date.now() - start < timeoutMs) {
+    if (child && child.exitCode !== null) {
+      throw new Error(`Viewer exited with ${child.exitCode} before ${url} responded`);
+    }
     try {
       const response = await fetch(url);
       if (response.ok) return response;

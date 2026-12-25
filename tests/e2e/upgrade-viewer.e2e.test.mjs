@@ -20,7 +20,7 @@ import {
   writeUserFile
 } from './helpers.mjs';
 
-test('upgrade preserves customized project files and viewer serves authored records', { timeout: 600000 }, async t => {
+test('upgrade preserves customized project files and viewer serves authored records', { timeout: 720000 }, async t => {
   const { dir } = makeWorkdir(t);
   const starter = materializeStarter(dir);
   const { project } = createProject(starter, path.join('..', 'upgrade viewer project'), 'Upgrade viewer');
@@ -66,18 +66,19 @@ test('upgrade preserves customized project files and viewer serves authored reco
   const viewer = startViewer(project, port);
   t.after(async () => { await stopViewer(viewer.child); });
   try {
-    const home = await waitForHttp(`http://127.0.0.1:${port}/`);
+    // Windows first-use viewer install can take several minutes before Astro listens.
+    const home = await waitForHttp(`http://127.0.0.1:${port}/`, 300000, viewer.child);
     const homeHtml = await home.text();
     assert.match(homeHtml, /Upgrade viewer|Search|Health|records/i);
     assert.doesNotMatch(homeHtml, /href="[^"]*\\[^"]*"/);
 
-    const system = await waitForHttp(`http://127.0.0.1:${port}/systems/billing/`);
+    const system = await waitForHttp(`http://127.0.0.1:${port}/systems/billing/`, 60000, viewer.child);
     const systemHtml = await system.text();
     assert.match(systemHtml, /Billing ledger|billing/i);
     assert.match(systemHtml, /mermaid|flowchart LR/i);
     assert.doesNotMatch(systemHtml, /href="[^"]*\\[^"]*"/);
 
-    const search = await waitForHttp(`http://127.0.0.1:${port}/search.json`);
+    const search = await waitForHttp(`http://127.0.0.1:${port}/search.json`, 60000, viewer.child);
     const payload = await search.json();
     assert.equal(typeof payload, 'object');
   } catch (error) {
