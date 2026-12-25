@@ -169,6 +169,16 @@ export function upgrade({project,repo,from,to,apply=false}) {
   if (!apply || plan.conflicts.length || from===to) return plan;
   const branch = git(target,['branch','--show-current']).toString().trim();
   if (!branch || ['main','master'].includes(branch)) throw Error('Use a dedicated upgrade branch');
+  // git apply stops halfway when a folder is read-only, as .agents is in some agents' sandboxes. Try each folder first.
+  for (const dir of new Set(plan.changes.map(file=>path.posix.dirname(file)))) {
+    let existing = dir;
+    while (!stat(path.join(target,existing))) existing = path.posix.dirname(existing);
+    try { fs.rmdirSync(fs.mkdtempSync(path.join(target,existing,'.upgrade-'))); }
+    catch {
+      throw Error('Cannot write to ' + existing + ', so nothing was changed.\n' +
+        'If an AI agent ran this, its sandbox may protect that folder. Approve the command, or run it in your own terminal.');
+    }
+  }
   const patch = plan.changes.length ? git(source,['diff','--no-ext-diff','--no-textconv','--no-renames',
     '--binary','--full-index',from,to,'--',...plan.changes]) : null;
   if (patch) git(target,['apply','--check','--whitespace=nowarn','-'],patch);

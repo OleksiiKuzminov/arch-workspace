@@ -217,3 +217,24 @@ test('the command prints a readable preview, and JSON on request',t=>{
   assert.match(blocked.stdout,/conflict {2}tools\/example\.mjs/);
   assert.match(blocked.stdout,/Nothing can be applied until/);
 });
+
+test('a folder that cannot be written leaves the project untouched',
+  {skip:process.platform==='win32' || process.getuid?.()===0},t=>{
+    const opts = fixture(t);
+    const skill = '.agents/skills/probe/SKILL.md';
+    put(opts.repo,skill,'one');
+    const from = commit(opts.repo);
+    for (const file of ['tools/example.mjs','.gitignore','templates/add.md','starter.json',skill]) {
+      put(opts.project,file,git(opts.repo,'show',from+':'+file));
+    }
+    commit(opts.project);
+    put(opts.repo,skill,'two');
+    put(opts.repo,'tools/example.mjs','three');
+    const to = commit(opts.repo);
+    const folder = path.join(opts.project,'.agents/skills/probe');
+    fs.chmodSync(folder,0o555);
+    try {
+      assert.throws(()=>upgrade({project:opts.project,repo:opts.repo,from,to,apply:true}),/Cannot write to \.agents\/skills\/probe.*sandbox/s);
+    } finally { fs.chmodSync(folder,0o755); }
+    assert.equal(git(opts.project,'status','--porcelain'),'');
+  });

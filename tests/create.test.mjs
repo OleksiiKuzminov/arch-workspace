@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { parse } from 'yaml';
+import { omitted } from '../tools/create.mjs';
 import { inspect } from '../tools/health.mjs';
 import { upgrade } from '../tools/upgrade.mjs';
 
@@ -50,6 +51,9 @@ test('creates a project that holds no starter-only files and passes its own chec
   assert.match(read('README.md'), /^# Payments: phase 2\r?\n/);
   assert.equal(parse(read('workspace.yaml')).project.name, 'Payments: phase 2');
   assert.ok(fs.lstatSync(path.join(project, '.claude/skills/adr-writer')).isSymbolicLink());
+  // The starter's own decisions stay in the starter, so the project's first decision is ADR-0002.
+  assert.deepEqual(fs.readdirSync(path.join(project, 'architecture/adrs')).sort(), ['0001-record-architecture-decisions.md', 'README.md']);
+  assert.doesNotMatch(read('architecture/adrs/README.md'), /ADR-0002/);
 
   fs.symlinkSync(path.resolve('node_modules'), path.join(project, 'node_modules'), 'junction');
   const check = spawnSync(process.execPath, ['tools/report.mjs'],
@@ -167,5 +171,15 @@ test('upgrades skip the files a project was created without', { skip }, t => {
   assert.equal(fs.existsSync(path.join(project, 'tests')), false);
   const baseline = JSON.parse(fs.readFileSync(path.join(project, '.workspace-base.json'), 'utf8'));
   assert.equal(baseline.commit, to);
-  assert.deepEqual(baseline.omitted, ['README.md', 'examples/', 'tests/']);
+  assert.deepEqual(baseline.omitted, omitted);
+});
+
+test('says what to do when a sandbox blocks the new folder', { skip: skip || process.platform === 'win32' || process.getuid?.() === 0 }, t => {
+  const { base, create } = starter(t);
+  const parent = path.join(base, 'locked');
+  fs.mkdirSync(parent, { mode: 0o555 });
+  const result = create(path.join(parent, 'payments'));
+  assert.equal(result.status, 1);
+  assert.match(result.log, /sandbox/);
+  assert.match(result.log, /in your own terminal/);
 });
