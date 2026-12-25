@@ -3,10 +3,37 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import { JSDOM } from 'jsdom';
-import { files, project, read, roots } from './project.mjs';
+import { files, ignored, project, read, roots } from './project.mjs';
 
 const markdown = new MarkdownIt();
-const secret = /BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY|(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{6,}|(?:(?<![A-Za-z0-9])sk-|xox[baprs]-)[\w-]{16,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b|\bAIza[0-9A-Za-z_-]{35}\b|https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\/[A-Za-z0-9]+|\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis(?:s)?|amqps?):\/\/[^:\s/@]+:[^@\s/]+@/;
+const secret = /BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY|(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{6,}|\bglpat-[\w-]{16,}|\bnpm_[A-Za-z0-9]{20,}|\b(?:Account|SharedAccess)Key=[A-Za-z0-9+/]{40,}|(?:(?<![A-Za-z0-9])sk-|xox[baprs]-)[\w-]{16,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b|\bAIza[0-9A-Za-z_-]{35}\b|https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\/[A-Za-z0-9]+|\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis(?:s)?|amqps?):\/\/[^:\s/@]+:[^@\s/]+@|\b[a-z][a-z\d+.-]{0,20}:\/\/[^:\s/@]+:(?![<${[%*])[^@\s/?#"'`<>|,;)]+@/;
+// Words such as "password:" are common in documents. They count only when the value after them looks generated.
+const named = /(pass(?:word|wd)|pwd|secret|token|(?:api|access)[ _-]?key)["'`*]*\s*[:=][\s"'`*]*([^\s"'`<>()[\]{}|,;/\\.%$-][^\s"'`<>()[\]{}|,;/\\.-]*)(?=["'`|,;\s]|$)/gi;
+const bearer = /\bBearer\s+([\w~+/=.-]{20,})/gi;
+const algorithm = /^(?:aes\d|argon2|base\d|oauth2|pbkdf2|sha\d)/i;
+const generated = value => !algorithm.test(value) && /\d/.test(value) && (/[a-z]/.test(value) && /[A-Z]/.test(value) || /^[a-z\d]{20,}$/i.test(value));
+
+function hasSecret(line) {
+  if (secret.test(line)) return true;
+  for (const [, key, value] of line.matchAll(named)) {
+    if (/^p/i.test(key) ? value.length >= 8 && (generated(value) || /\d/.test(value) && /[a-z]/i.test(value) && /[!@#^&*?+~]/.test(value))
+      : value.length >= 16 && generated(value)) return true;
+  }
+  return [...line.matchAll(bearer)].some(([, value]) => generated(value));
+}
+
+// Like Git, take a file with a zero byte near its start for a binary one. Large recordings are not read further.
+function binary(file) {
+  const fd = fs.openSync(file);
+  try {
+    const start = Buffer.alloc(8000);
+    return start.subarray(0, fs.readSync(fd, start)).includes(0);
+  } finally { fs.closeSync(fd); }
+}
+
+function secretLines(text) {
+  return text.split(/\r?\n/).flatMap((line, i) => hasSecret(line) ? [i + 1] : []);
+}
 
 function anchorsOf(file, cache) {
   if (cache.has(file)) return cache.get(file);
@@ -47,9 +74,9 @@ export async function lintDocs({ records = true } = {}) {
   }
 
   for (const file of files('.')) {
-    if (!/\.(?:md(?:\.in)?|mmd|ya?ml|toml|jsonc?|sh|m?js|ts|py|txt|env|ini)$/i.test(file) && !/^\.env/.test(path.basename(file))) continue;
+    if (binary(file)) continue;
     const text = read(file);
-    const hits = text.split(/\r?\n/).flatMap((line, i) => secret.test(line) ? [i + 1] : []);
+    const hits = secretLines(text);
     if (hits.length) {
       report(file, 'possible secret, redacted, lines ' + hits.join(', '));
       continue;
@@ -93,6 +120,13 @@ export async function lintDocs({ records = true } = {}) {
         }
       }
     }
+  }
+
+  // An ignored file such as .env may hold a token on purpose. Mention it without failing.
+  for (const file of ignored('.')) {
+    if (!fs.lstatSync(file).isFile() || binary(file)) continue;
+    const hits = secretLines(read(file));
+    if (hits.length) console.log(file.replaceAll('\\', '/') + ': note, possible secret on lines ' + hits.join(', ') + '. Git ignores this file, so the check goes on.');
   }
 
   if (!ok) return false;

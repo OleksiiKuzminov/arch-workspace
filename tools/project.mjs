@@ -1,14 +1,30 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { parse, stringify } from 'yaml';
 
 export const read = file => fs.readFileSync(file, 'utf8');
+
+// Untracked paths that Git ignores, folders with a slash at the end. They stay out of the checks and indexes.
+export function ignored(dir) {
+  try {
+    const names = execFileSync('git', ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'],
+      { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+    // An outer repository ignores the whole project. That says nothing about the files in it.
+    return names.includes('./') ? [] : names.map(name => path.join(dir, name));
+  } catch {
+    return []; // No Git here, so read everything.
+  }
+}
+
 export function files(dir) {
   const rootReports = path.resolve('reports');
+  const skipped = new Set(ignored(dir).map(name => name.replace(/[\\/]$/, '')));
   const paths = [];
   function walk(current) {
     for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
       const file = path.join(current, entry.name);
+      if (skipped.has(file)) continue;
       if (entry.isDirectory()) {
         if (['.git', 'node_modules'].includes(entry.name)) continue;
         if (entry.name === 'reports' && path.resolve(file) === rootReports) continue;
