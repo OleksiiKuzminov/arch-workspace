@@ -26,7 +26,8 @@ function sandbox(t) {
     fs.writeFileSync(path.join(dir,file), content);
   }
   for (const file of ['docs/systems/catalog.md','docs/integrations/README.md','docs/workflows/README.md',
-      'docs/requirements/README.md','architecture/adrs/README.md','architecture/spikes/README.md','architecture/reviews/README.md']) {
+      'docs/requirements/README.md','architecture/adrs/README.md','architecture/spikes/README.md',
+      'architecture/reviews/README.md','architecture/design/README.md']) {
     put(file, '---\nid: ' + file.split('/')[1] + '\nowner: example\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n<!-- generated:start -->\n<!-- generated:end -->\n');
   }
   function run(tool='validate-catalog', ...args) {
@@ -138,11 +139,34 @@ test('pilot candidate passes with retries disabled and fails for invalid claims'
 });
 
 test('missing metadata and broken links fail', t => {
-  const { put, run } = sandbox(t);
+  const { put, run, ok } = sandbox(t);
   put('docs/missing.md','# Missing metadata');
   assert.match(run().log,/invalid front matter/);
   put('docs/missing.md','[missing](no-file.md)');
   assert.match(run('lint-docs').log,/invalid local link/);
+
+  // Broken same-file and cross-file #heading-anchor links must also fail lint-docs
+  put(
+    'docs/target.md',
+    '---\nid: anchor-target\nowner: team\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# Target page\n\n## Valid section\n'
+  );
+  put(
+    'docs/missing.md',
+    '---\nid: anchor-caller\nowner: team\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# Caller\n\n[bad local](#missing-heading)\n'
+  );
+  assert.match(run('lint-docs').log, /invalid local link/);
+
+  put(
+    'docs/missing.md',
+    '---\nid: anchor-caller\nowner: team\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# Caller\n\n[bad cross](target.md#missing-section)\n'
+  );
+  assert.match(run('lint-docs').log, /invalid local link/);
+
+  put(
+    'docs/missing.md',
+    '---\nid: anchor-caller\nowner: team\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# Caller\n\n[ok local](#caller) and [ok cross](target.md#valid-section)\n'
+  );
+  ok(run('lint-docs'));
 });
 
 test('validates documentation inside nested reports directories while excluding root /reports/', t => {
@@ -180,12 +204,17 @@ test('validates documentation inside nested reports directories while excluding 
 
 test('redacts detected values in all client configs', t => {
   const { put, run } = sandbox(t);
-  const marker = ['ghp','SYNTHETIC_PROBE_ONLY'].join('_');
-  for (const file of ['.cursor/mcp.json','.codex/config.toml','.agents/mcp_config.json']) put(file,marker);
+  const probes = [
+    ['ghp', 'SYNTHETIC_PROBE_ONLY'].join('_'),
+    ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiJ0ZXN0In0', 'c2lnbmF0dXJlX3Byb2Jl'].join('.'),
+    ['postgres://svc_user', 'SyntheticPass123@db.example.invalid/app'].join(':')
+  ];
+  const files = ['.cursor/mcp.json', '.codex/config.toml', '.agents/mcp_config.json'];
+  files.forEach((file, i) => put(file, probes[i]));
   const result = run('lint-docs');
-  assert.equal(result.status,1);
-  assert.equal(result.log.match(/redacted/g)?.length,3);
-  assert.equal(result.log.includes(marker),false);
+  assert.equal(result.status, 1);
+  assert.equal(result.log.match(/redacted/g)?.length, 3);
+  for (const probe of probes) assert.equal(result.log.includes(probe), false);
 });
 
 test('rejects invalid standalone and fenced Mermaid', t => {
@@ -202,6 +231,72 @@ test('workflow references resolve to system cards in the same project', t => {
   const file = example + '/docs/workflows/release-check/workflow.md';
   put(file,read(file).replace('system_refs: [register]', 'system_refs: [missing]'));
   assert.match(run().log,/unresolved system_refs/);
+});
+
+test('validates extended *_refs, design index, schema passkey/session auth, and blocks YAML alias expansion', async t => {
+  const { put, run, ok } = sandbox(t);
+  const Ajv = (await import('ajv')).default;
+  const schema = JSON.parse(read('catalog/schema.json'));
+  const ajv = new Ajv({ allErrors: true, strict: true });
+  ajv.addFormat('date', () => true);
+  const validateSchema = ajv.compile(schema);
+
+  // 1. Standalone catalog/schema.json rejects passkey and user session auth for pilot-ready capabilities
+  for (const badAuth of ['passkey', 'user session', 'user_session']) {
+    const copy = structuredClone(pilot);
+    copy.external_calls = [{ ...copy.external_calls[0], auth: badAuth }];
+    assert.equal(validateSchema(copy), false, 'schema must reject ready auth: ' + badAuth);
+  }
+
+  // 2. Standalone catalog/schema.json accepts optional spike_refs, review_refs and design_refs
+  const withRefs = {
+    ...structuredClone(original),
+    spike_refs: ['spike-replay'],
+    review_refs: ['rev-pilot'],
+    design_refs: ['rfc-replay']
+  };
+  assert.equal(validateSchema(withRefs), true, 'schema must allow spike_refs, review_refs and design_refs');
+
+  // 3. lint-docs and validate-catalog catch broken requirement_refs, capability_refs, spike_refs, review_refs and design_refs
+  for (const field of ['requirement_refs', 'capability_refs', 'spike_refs', 'review_refs', 'design_refs']) {
+    put(
+      'docs/bad-ref.md',
+      `---\nid: bad-ref\nowner: team\nstatus: draft\nlast-reviewed: 2026-12-25\n${field}: [nonexistent]\n---\n# Bad\n`
+    );
+    assert.match(run('lint-docs').log, new RegExp('unresolved ' + field));
+    assert.match(run('validate-catalog').log, new RegExp('unresolved ' + field));
+  }
+
+  // 4. Design doc under architecture/design/ requires regeneration of architecture/design/README.md
+  put(
+    'docs/bad-ref.md',
+    '---\nid: ok-doc\nowner: team\nstatus: draft\nlast-reviewed: 2026-12-25\ndesign_refs: [rfc-bus]\n---\n# Ok\n'
+  );
+  put(
+    'architecture/design/event-bus.md',
+    '---\nid: rfc-bus\nowner: team\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# RFC: Event bus\n'
+  );
+  assert.match(run('validate-catalog').log, /architecture\/design\/README\.md: stale index/);
+  ok(run('validate-catalog', '--write'));
+  ok(run('lint-docs'));
+  ok(run('validate-catalog'));
+
+  // 5. YAML alias expansion in front matter and catalog YAML is rejected
+  put(
+    'docs/alias.md',
+    '---\nid: &a alias-doc\nowner: *a\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# Alias\n'
+  );
+  assert.equal(run('lint-docs').status, 1, 'YAML alias in front matter must be rejected');
+  put('docs/alias.md', '---\nid: alias-doc\nowner: team\nstatus: draft\nlast-reviewed: 2026-12-25\n---\n# Alias\n');
+
+  put(
+    'catalog/alias-cap.yaml',
+    'id: &id alias-cap\nname: *id\n'
+  );
+  assert.equal(run('validate-catalog').status, 1, 'YAML alias in capability file must be rejected');
+
+  // 6. rfc-writer authoring skill exists
+  assert.equal(fs.existsSync('.agents/skills/rfc-writer/SKILL.md'), true, 'expected rfc-writer skill');
 });
 
 test('each authoring skill has discoverable metadata', () => {

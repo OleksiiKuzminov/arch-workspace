@@ -27,6 +27,18 @@ export function validDate(value) {
   return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
 }
 
+export const REF_KINDS = [
+  'system',
+  'integration',
+  'decision',
+  'workflow',
+  'requirement',
+  'capability',
+  'spike',
+  'review',
+  'design'
+];
+
 const indexes = {
   system: 'docs/systems/catalog.md',
   integration: 'docs/integrations/README.md',
@@ -34,7 +46,8 @@ const indexes = {
   decision: 'architecture/adrs/README.md',
   requirement: 'docs/requirements/README.md',
   spike: 'architecture/spikes/README.md',
-  review: 'architecture/reviews/README.md'
+  review: 'architecture/reviews/README.md',
+  design: 'architecture/design/README.md'
 };
 
 function kindOf(file) {
@@ -45,6 +58,7 @@ function kindOf(file) {
   if (file.startsWith('architecture/adrs/')) return 'decision';
   if (file.startsWith('architecture/spikes/')) return 'spike';
   if (file.startsWith('architecture/reviews/')) return 'review';
+  if (file.startsWith('architecture/design/')) return 'design';
   if (file.startsWith('docs/requirements/')) return 'requirement';
 }
 
@@ -70,7 +84,7 @@ export function project(root, rawReport, write = false, pending = null) {
       const source = read(file).replaceAll('\r\n', '\n');
       const match = /^---\n([\s\S]*?)\n---\n/.exec(source);
       let meta;
-      try { meta = match && parse(match[1]); } catch { /* Report without echoing input. */ }
+      try { meta = match && parse(match[1], { maxAliasCount: 0 }); } catch { /* Report without echoing input. */ }
       if (!meta || !['id','owner','status'].every(k => nonblank(meta[k])) ||
           !idPattern.test(meta.id) || !validDate(meta['last-reviewed'])) {
         report(rel, 'invalid front matter (id, owner, status, last-reviewed)');
@@ -85,13 +99,28 @@ export function project(root, rawReport, write = false, pending = null) {
     }
   }
 
+  const capabilityIds = new Set();
+  if (fs.existsSync(absolute('catalog'))) {
+    for (const file of files(absolute('catalog'))) {
+      const rel = local(file);
+      if (!/^catalog\/[A-Za-z0-9_-]+\.yaml$/.test(rel) || rel === 'catalog/catalog.yaml') continue;
+      try {
+        const cap = parse(read(file), { maxAliasCount: 0 });
+        if (typeof cap?.id === 'string' && idPattern.test(cap.id) && !docs.has(cap.id)) {
+          capabilityIds.add(cap.id);
+        }
+      } catch { /* Reported by validate-catalog / health. */ }
+    }
+  }
+
   function refs(file, data) {
-    for (const kind of ['system', 'workflow', 'integration', 'decision']) {
+    for (const kind of REF_KINDS) {
       const key = kind + '_refs';
       if (!(key in data)) continue;
       if (!Array.isArray(data[key])) { report(file, key + ' must be a list'); continue; }
       for (const id of data[key]) {
-        if (docs.get(id)?.kind !== kind) report(file, 'unresolved ' + key);
+        const valid = kind === 'capability' ? capabilityIds.has(id) : docs.get(id)?.kind === kind;
+        if (!valid) report(file, 'unresolved ' + key);
       }
     }
   }

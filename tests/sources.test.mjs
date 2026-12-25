@@ -124,6 +124,20 @@ test('rejects offline snapshots with 2001 file mtime or stale timestamps even wh
   const resMeta = runCheck(oldMetaSnap);
   assert.equal(resMeta.status, 1, '2001 generated_at snapshot must be rejected');
 
+  // 2b. Freshly written file omitting all recorded timestamps must also be rejected
+  const noStampSnap = path.join(dir, 'no-timestamp.yaml');
+  fs.writeFileSync(noStampSnap, 'sources:\n  - id: DEMO-1\n    revision: "1"\n');
+  const resNoStamp = runCheck(noStampSnap);
+  assert.equal(resNoStamp.status, 1, 'snapshot without recorded timestamp must be rejected even with fresh mtime');
+
+  // 2c. Per-item fresh timestamp without top-level timestamp is accepted
+  const itemStampSnap = path.join(dir, 'item-timestamp.yaml');
+  fs.writeFileSync(
+    itemStampSnap,
+    `sources:\n  - id: DEMO-1\n    revision: "1"\n    captured_at: "${new Date().toISOString()}"\n`
+  );
+  assert.equal(runCheck(itemStampSnap).status, 0, 'per-item fresh timestamp should pass');
+
   // 3. Fresh snapshot within allowed age window succeeds
   const freshSnap = path.join(dir, 'fresh.yaml');
   fs.writeFileSync(freshSnap, `generated_at: "${new Date().toISOString()}"\nsources:\n  - id: DEMO-1\n    revision: "1"\n`);
@@ -190,4 +204,43 @@ test('flags docs/sources.md and free-text source_refs that contradict monitored 
     res.findings.some(f => f.severity === 'error' && f.category === 'consistency' && f.file.endsWith('register.md')),
     'expected consistency error when document prose contradicts monitored source revision'
   );
+});
+
+test('caches Microsoft Graph OAuth token across multiple SharePoint sources in one scan', async t => {
+  const dir = copy(t);
+  fs.writeFileSync(
+    path.join(dir, 'sources.yaml'),
+    [
+      'sources:',
+      '  - {id: sp1, owner: ops, provider: sharepoint, drive: d1, item: i1, revision: e1}',
+      '  - {id: sp2, owner: ops, provider: sharepoint, drive: d1, item: i2, revision: e2}',
+      '  - {id: sp3, owner: ops, provider: sharepoint, drive: d1, item: i3, revision: e3}'
+    ].join('\n') + '\n'
+  );
+  const sources = registry(dir);
+  const env = {
+    SYNC_TENANT_ID: 'tenant-1',
+    SYNC_CLIENT_ID: 'client-1',
+    SYNC_CLIENT_SECRET: 'secret-1'
+  };
+  let tokenCalls = 0;
+  let itemCalls = 0;
+  const fetcher = async url => {
+    const u = new URL(url);
+    if (u.hostname === 'login.microsoftonline.com') {
+      tokenCalls++;
+      return { ok: true, json: async () => ({ access_token: 'tok-cached' }) };
+    }
+    itemCalls++;
+    const itemId = u.pathname.split('/').pop();
+    return { ok: true, json: async () => ({ id: itemId, eTag: 'e' + itemId.slice(1) }) };
+  };
+  const rows = await scan(inspect(dir), sources, new Map(), env, fetcher);
+  assert.equal(tokenCalls, 1, 'expected exactly 1 OAuth token request for 3 SharePoint items');
+  assert.equal(itemCalls, 3);
+  assert.deepEqual(rows.map(r => [r.id, r.state]), [
+    ['sp1', 'unchanged'],
+    ['sp2', 'unchanged'],
+    ['sp3', 'unchanged']
+  ]);
 });

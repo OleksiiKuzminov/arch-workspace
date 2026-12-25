@@ -1,8 +1,8 @@
 ---
 id: glossary
-owner: unassigned
+owner: Workspace maintainers
 status: draft
-last-reviewed: 2026-12-24
+last-reviewed: 2026-12-25
 ---
 
 # Glossary

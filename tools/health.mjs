@@ -1,13 +1,13 @@
-import { knowledge } from './knowledge.mjs';
+import { cleanCell, knowledge, parseTable } from './knowledge.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import MarkdownIt from 'markdown-it';
 import { parse } from 'yaml';
-import { files, project, read, validDate } from './project.mjs';
+import { files, project, read, REF_KINDS, validDate } from './project.mjs';
 
 const markdown = new MarkdownIt();
 const id = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
-const kinds = ['system','integration','decision','workflow','requirement','capability','spike','review'];
+const kinds = REF_KINDS;
 const day = 86400000;
 export const slash = file => file.split(path.sep).join('/');
 
@@ -57,8 +57,12 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   }
   for (const n of nodes.values()) {
     if (n.kind === 'diagram') {
-      for (const peer of ['contract.md', 'workflow.md']) {
-        const candidate = path.posix.join(path.posix.dirname(n.rel), peer);
+      const candidates = new Set([
+        n.rel.replace(/\.mmd$/, '.md'),
+        path.posix.join(path.posix.dirname(n.rel), 'contract.md'),
+        path.posix.join(path.posix.dirname(n.rel), 'workflow.md')
+      ]);
+      for (const candidate of candidates) {
         if (byFile.has(candidate)) connect(byFile.get(candidate), n.id);
       }
       continue;
@@ -81,11 +85,14 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
     for (const type of kinds) {
       const field = type + '_refs';
       if (!(field in n)) continue;
-      if (!Array.isArray(n[field])) { report('references','Expected a list for ' + field,'error'); continue; }
+      if (!Array.isArray(n[field])) {
+        if (n.kind === 'capability') report('references','Expected a list for ' + field,'error');
+        continue;
+      }
       for (const target of n[field]) {
         const ref = nodes.get(target);
         if (ref?.kind !== type) {
-          report('references','Missing or wrong type for ' + field,'error');
+          if (n.kind === 'capability') report('references','Missing or wrong type for ' + field,'error');
           continue;
         }
         connect(n.id,target);
@@ -110,17 +117,13 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   edges.push(...links.values());
   const connected = new Set(edges.flat());
   for (const n of nodes.values()) {
-    if (n.kind !== 'diagram' && (n.kind || n.rel.startsWith('architecture/design/')) && !connected.has(n.id) && n.status !== 'retired') {
+    if ((n.kind || n.rel.startsWith('architecture/design/')) && !connected.has(n.id) && n.status !== 'retired') {
       note('orphans',n.rel,'No dependency or incoming link outside generated indexes','warning',n.owner);
     }
   }
 
   // Read IDs only. Never copy free text from questions or source records into diagnostics.
-  function table(file) {
-    if (!fs.existsSync(absolute(file))) return [];
-    const rows = read(absolute(file)).split(/\r?\n/).filter(line => line.startsWith('|'));
-    return rows.slice(2).map(row => row.split('|').slice(1,-1).map(s => s.trim()));
-  }
+  const table = file => (fs.existsSync(absolute(file)) ? parseTable(read(absolute(file))) : []);
   for (const row of table('docs/open-questions.md')) {
     if (!/^(closed|resolved|answered|done)$/i.test(row[5])) {
       note('questions','docs/open-questions.md','Follow up ' + (id.test(row[0]) ? row[0] : 'question'),'info',row[2]);
@@ -129,7 +132,7 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   if (fs.existsSync(absolute('workspace.yaml'))) {
     try {
       const ws = parse(read(absolute('workspace.yaml')),{maxAliasCount:0});
-      const ids = file => table(file).map(row => (row[0] ?? '').trim().replace(/^`([\s\S]*)`$/, '$1').trim());
+      const ids = file => table(file).map(row => cleanCell(row[0]));
       const compare = (file,left,right) => {
         if (JSON.stringify(left) !== JSON.stringify(right)) note('consistency',file,'Reconcile IDs with workspace.yaml','error');
       };

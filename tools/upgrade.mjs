@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 // Only framework files may participate. Personal settings and project records never do.
-const managed = /^(?:(?:tools|templates|tests|examples\/release-review|\.agents\/skills|\.github\/(?:workflows|maintenance))\/.+|\.github\/pull_request_template\.md|\.gitignore|AGENTS\.md|README\.md|package(?:-lock)?\.json|starter\.json|workspace\.schema\.json|catalog\/schema\.json|docs\/(?:maintenance|knowledge-sync|upgrades)\.md)$/;
+const managed = /^(?:(?:tools|templates|tests|examples\/release-review|\.agents\/skills|\.github\/(?:workflows|maintenance))\/.+|\.github\/pull_request_template\.md|\.gitignore|AGENTS\.md|README\.md|LICENSE|package(?:-lock)?\.json|starter\.json|workspace\.schema\.json|catalog\/(?:schema\.json|README\.md)|docs\/(?:glossary|maintenance|knowledge-sync|upgrades)\.md|docs\/systems\/README\.md|architecture\/(?:README\.md|diagrams\/README\.md))$/;
 const pin = /^[a-f0-9]{40}$/;
 const lock = '.workspace-base.json';
 const stat = file=>fs.lstatSync(file,{throwIfNoEntry:false});
@@ -81,7 +81,11 @@ export function upgrade({project,repo,from,to,apply=false}) {
   for (const sha of [from,to]) {
     if (git(source,['cat-file','-t',sha]).toString().trim() !== 'commit') throw Error('Expected commit');
   }
-  git(source,['merge-base','--is-ancestor',from,to]);
+  try {
+    git(source,['merge-base','--is-ancestor',from,to]);
+  } catch {
+    throw Error('Target commit must descend from baseline');
+  }
   const before = inventory(source,from), after = inventory(source,to), current = inventory(target,'HEAD');
   const version = manifest(source,to,after);
   if (!version) throw Error('Target requires starter.json');
@@ -111,13 +115,25 @@ export function upgrade({project,repo,from,to,apply=false}) {
     '--binary','--full-index',from,to,'--',...plan.changes]) : null;
   if (patch) git(target,['apply','--check','--whitespace=nowarn','-'],patch);
   const tmp = fs.mkdtempSync(path.join(target,'.upgrade-'));
+  let patched = false;
+  let seededRegistry = false;
   try {
     const next = path.join(tmp,'next.json');
     fs.writeFileSync(next, JSON.stringify({commit:to,version},null,2)+'\n',{flag:'wx'});
-    if (patch) git(target,['apply','--whitespace=nowarn','-'],patch);
-    if (plan.createEmptyRegistry) fs.writeFileSync(path.join(target,'sources.yaml'),'sources: []\n',{flag:'wx'});
+    if (patch) {
+      git(target,['apply','--whitespace=nowarn','-'],patch);
+      patched = true;
+    }
+    if (plan.createEmptyRegistry) {
+      fs.writeFileSync(path.join(target,'sources.yaml'),'sources: []\n',{flag:'wx'});
+      seededRegistry = true;
+    }
     fs.renameSync(next,record);
     plan.applied = true;
+  } catch (error) {
+    if (seededRegistry) fs.rmSync(path.join(target,'sources.yaml'),{force:true});
+    if (patched && patch) git(target,['apply','-R','--whitespace=nowarn','-'],patch);
+    throw error;
   } finally { fs.rmSync(tmp,{recursive:true,force:true}); }
   return plan;
 }
@@ -131,7 +147,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(JSON.stringify(result,null,2));
     if (result.conflicts.length) process.exitCode = 2;
   } catch (error) {
-    console.error(error.stderr || error instanceof SyntaxError ?
+    console.error(error.stderr?.length || error instanceof SyntaxError ?
       'Upgrade stopped. Check local repositories, clean branch, baseline and target ancestry.' : error.message);
     process.exitCode = 1;
   }
