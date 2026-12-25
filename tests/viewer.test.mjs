@@ -174,3 +174,12 @@ test('upgrades can deliver every viewer file', () => {
   const guide = fs.readFileSync(path.join(repo, 'viewer/README.md'), 'utf8');
   assert.doesNotMatch(guide, /\]\((?!https?:|#)/, 'the viewer guide links to a file that an upgraded project may not have');
 });
+
+test('shows a question in lists without its Markdown marks', t => {
+  workspace(t, {
+    'docs/open-questions.md': text => text + '| Q2 | Does [`crm`](systems/register.md) keep *old* rows? | Team | - | Ask in `#crm` | open | |\n'
+  });
+  const { Q2 } = load().records;
+  assert.equal(Q2.title, 'Does crm keep old rows?');
+  assert.equal(Q2.summary, 'Next: Ask in #crm');
+});

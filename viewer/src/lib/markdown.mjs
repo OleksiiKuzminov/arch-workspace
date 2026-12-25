@@ -73,6 +73,8 @@ md.renderer.rules.image = (tokens, i, options, env) => {
 };
 
 export const inline = (source, env = {}) => md.renderInline(source, env);
+/** The same text without marks, for lists and titles. */
+export const plainText = source => plain(md.parseInline(source ?? '', {})[0] ?? {});
 
 /** Render a document. The first level-one heading is the page title, so it is left out of the body. */
 export function render(source, env = {}) {
