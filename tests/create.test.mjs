@@ -42,7 +42,7 @@ test('creates a project that holds no starter-only files and passes its own chec
   const result = create(project, '--name', 'Payments: phase 2');
   assert.equal(result.status, 0, result.log);
   const read = file => fs.readFileSync(path.join(project, file), 'utf8');
-  for (const gone of ['tests', 'examples', 'docs/maintenance.md', 'docs/upgrades.md', 'docs/knowledge-sync.md']) {
+  for (const gone of ['tests', 'examples', 'docs/maintenance.md', 'docs/upgrades.md', 'docs/knowledge-sync.md', '.github/workflows/pages.yml']) {
     assert.equal(fs.existsSync(path.join(project, gone)), false, gone);
   }
   const baseline = JSON.parse(read('.workspace-base.json'));

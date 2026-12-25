@@ -27,7 +27,7 @@ You need [Git](https://git-scm.com), a current release of [Node.js](https://node
 
 You need the starter folder again only to create another project or to [upgrade](.agents/skills/workspace-upgrade/references/upgrades.md) one.
 
-The command copies the committed starter files to a new or empty folder and adds the project files that onboarding fills in. It leaves out the starter's tests, the fictional example and this README, and gives the project a README of its own. The starter commit and version go into `.workspace-base.json`, so later upgrades know where the project began. Nothing is installed, committed or pushed for you.
+The command copies the committed starter files to a new or empty folder and adds the project files that onboarding fills in. It leaves out the starter's tests, the fictional example, the preview workflow and this README, and gives the project a README of its own. The starter commit and version go into `.workspace-base.json`, so later upgrades know where the project began. Nothing is installed, committed or pushed for you.
 
 ## What lives where
 
@@ -108,6 +108,8 @@ npm run viewer
 ```
 
 This starts the optional [documentation viewer](viewer/README.md) on your computer and opens it. It has search, links in both directions, reviews due, open questions and an "Open in editor" button. It never changes a file. The first start installs the viewer's own packages. The checks and new projects do not need them.
+
+To show the viewer without installing it, the starter can publish its own generic records and the fictional example with [GitHub Pages](https://docs.github.com/en/pages). In the repository settings under **Pages**, choose **GitHub Actions** as the source. The next push to main then publishes the site, and the [preview workflow](.github/workflows/pages.yml) does nothing until that is set. The site is public even when the repository is private. Projects never receive this workflow.
 
 ## Maintenance
 

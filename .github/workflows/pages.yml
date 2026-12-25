@@ -1,0 +1,55 @@
+name: Viewer preview
+# Publishes this starter's own generic records as a public site. Project copies never receive this file.
+# It does nothing until GitHub Pages is turned on for the repository with GitHub Actions as its source.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+jobs:
+  publish:
+    if: github.event.repository.has_pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Refuse to publish project records
+        if: hashFiles('workspace.yaml', '.workspace-base.json') != ''
+        run: |
+          echo "This repository holds a project. Its records are not published."
+          exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: Build every page
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          VIEWER_GITHUB_URL: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.ref_name }}
+        run: |
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix viewer
+          npm run build --prefix viewer -- --base "$BASE_PATH/"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: viewer/node_modules/.dist
+      - id: deploy
+        uses: actions/deploy-pages@v5

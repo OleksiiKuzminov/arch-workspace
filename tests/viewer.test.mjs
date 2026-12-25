@@ -6,6 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { managed } from '../tools/upgrade.mjs';
+import { fileLink } from '../viewer/src/lib/files.mjs';
 import { search } from '../viewer/src/lib/search.mjs';
 import { loadProject, loadWorkspaces } from '../viewer/src/lib/workspace.mjs';
 
@@ -113,6 +114,16 @@ test('inlines local images and names the ones it leaves out', t => {
   assert.match(html, /Image not shown: Gone/);
 });
 
+test('links files to GitHub in a published copy', t => {
+  workspace(t, { 'docs/files.md': page('files', '[Read me](../README.md)') });
+  assert.match(load().records.files.html, /<a class="file" href="#" data-open="README\.md">/);
+  const github = 'https://github.example/team/repo/blob/main';
+  const { records } = load({ github, base: '/repo/' });
+  assert.match(records.files.html, new RegExp(`<a class="file" href="${github}/README\\.md" target="_blank" rel="noreferrer">`));
+  assert.ok(Object.values(records).every(r => r.href.startsWith('/repo/') && !r.html.includes('data-open')));
+  assert.equal(fileLink(github, 'docs/open questions.md', 12).href, github + '/docs/open%20questions.md?plain=1#L12');
+});
+
 test('puts uncommitted edits first in recent changes, then follows Git history', t => {
   const dir = workspace(t);
   const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: dir, stdio: 'ignore' });
@@ -154,6 +165,7 @@ test('searches titles first, then details, then text', t => {
 });
 
 test('upgrades can deliver every viewer file', () => {
+  assert.equal(managed.test('.github/workflows/pages.yml'), false, 'a project must not receive the workflow that publishes a site');
   const files = execFileSync('git', ['ls-files', 'viewer', 'tools/viewer.mjs'], { cwd: repo, encoding: 'utf8' }).trim().split('\n');
   assert.ok(files.length > 20);
   // workspace:upgrade refuses other characters, so a route file cannot be called [slug].astro.

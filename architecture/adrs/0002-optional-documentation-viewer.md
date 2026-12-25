@@ -37,7 +37,7 @@ Chosen option: "Astro with shadcn/ui in its own folder", because Astro can load 
 - Bad: the folder has its own lock file and about 350 MB of packages to keep current.
 - Bad: a change to `tools/health.mjs`, `tools/knowledge.mjs` or `tools/project.mjs` can break the viewer. The starter's tests and a separate CI job cover this.
 
-The first version has one dark theme and no editing. Publishing a hosted copy is a later decision and stays off by default.
+The first version has one dark theme and no editing. Publishing stays off by default. The starter alone can publish a public preview of its own generic records, which the owner asked for on 2026-12-25. Project copies do not receive that workflow.
 
 ## Pros and cons of the options
 

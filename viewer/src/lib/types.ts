@@ -8,7 +8,7 @@ export type Rec = {
 };
 export type Finding = { category: string; severity: string; message: string; owner: string; file: string; record: string | null };
 export type Project = {
-  slug: string; name: string; home: string; today: string; records: Record<string, Rec>;
+  slug: string; name: string; home: string; today: string; github: string; records: Record<string, Rec>;
   feeds: Record<'recent' | 'due' | 'open' | 'decide', Row[]>; health: Finding[];
 };
 /** What a list row needs. The home screen sends one per record to the browser. */

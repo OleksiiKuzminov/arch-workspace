@@ -36,7 +36,7 @@ To write a static copy to `node_modules/.dist`, run this in the `viewer` folder:
 ASTRO_TELEMETRY_DISABLED=1 npm run build
 ```
 
-The copy contains the full text of every record, so treat it like the repository itself. Nothing publishes it.
+The copy contains the full text of every record, so treat it like the repository itself. A project has no workflow that publishes it. Two settings help if you host a copy yourself: `-- --base /folder/` for a site that is not at the root of its address, and `VIEWER_GITHUB_URL`, such as `https://github.com/OWNER/REPO/blob/main`, which replaces "Open in editor" with a link to the file on GitHub.
 
 ## How it is built
 
