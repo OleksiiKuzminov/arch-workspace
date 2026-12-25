@@ -1,0 +1,39 @@
+---
+import { HEALTH, KINDS } from '../lib/kinds.mjs';
+import { brief, type Project, type Row } from '../lib/types';
+import Layout from './Layout.astro';
+import { Rows } from './Rows';
+
+const { project, all, path } = Astro.props as { project: Project; all: { name: string; home: string }[]; path: string };
+const kind = [...KINDS, HEALTH].find(k => k.path === path)!;
+const mine = Object.values(project.records).filter(r => r.group === path).sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+if (path === 'decisions') mine.reverse();
+const records = Object.fromEntries(Object.values(project.records).map(r => [r.id, brief(r)]));
+const rows: Row[] = path === 'questions'
+  ? [...project.feeds.open, ...mine.filter(r => r.status !== 'open').map(r => ({ id: r.id, text: r.summary, when: 'Answered', chips: r.from }))]
+  : mine.map(r => ({ id: r.id, text: r.summary, late: r.late, when: r.late ? 'Review overdue' : path === 'decisions' ? r.id : '' }));
+// Errors come first. A finding about a file that could not be read as a record has no page to link to.
+const weight = (s: string) => ['error', 'warning', 'info'].indexOf(s);
+const findings = path === 'health' ? [...project.health].sort((a, b) => weight(a.severity) - weight(b.severity)) : [];
+---
+<Layout project={project} all={all} title={kind.name} at={path}>
+  <div class="col">
+    <div class="lh"><h1>{kind.name}</h1><p>{kind.text}</p></div>
+    {path !== 'health' && <Rows rows={rows} records={records} empty={`No ${kind.name.toLowerCase()} yet.`} />}
+    {path === 'health' && (findings.length === 0 ? <p class="empty">Nothing to follow up.</p> : (
+      <div class="rows">
+        {findings.map(f => {
+          const record = f.record ? project.records[f.record] : null;
+          return (
+            <article class="row plain">
+              {record ? <a class="t" href={record.href}>{record.title}</a> : <a class="t" href="#" data-open={f.file}>{f.file}</a>}
+              <span class:list={['w', { late: f.severity !== 'info' }]}>{{ error: 'Must fix', warning: 'Check', info: 'Follow up' }[f.severity]}</span>
+              <p>{f.message}</p>
+              <div class="m"><span>{f.category}</span><span>{f.owner}</span></div>
+            </article>
+          );
+        })}
+      </div>
+    ))}
+  </div>
+</Layout>

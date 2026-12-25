@@ -13,4 +13,5 @@ Use the [ADR template](../../templates/adr.md) with the next unused number. Keep
 | ID | Title | Owner | Status | Last reviewed |
 | --- | --- | --- | --- | --- |
 | [ADR-0001](0001-record-architecture-decisions.md) | ADR-0001: Record architecture decisions | Workspace maintainers | accepted | 2026-12-25 |
+| [ADR-0002](0002-optional-documentation-viewer.md) | ADR-0002: Read the records in an optional local viewer | Workspace maintainers | accepted | 2026-12-25 |
 <!-- generated:end -->

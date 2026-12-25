@@ -100,6 +100,7 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
         const age = Math.round((Date.parse(today) - Date.parse(date))/day);
         if (age < 0) report('freshness','Review date is in the future');
         if (age >= interval) report('freshness','Owner review due after ' + interval + ' days');
+        n.due = new Date(Date.parse(date) + interval*day).toISOString().slice(0,10);
       }
     }
     if (n.kind === 'decision' && n.status === 'proposed') report('decisions','Decision awaiting owner review','info');

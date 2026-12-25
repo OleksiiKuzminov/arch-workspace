@@ -12,6 +12,7 @@ Architecture workspace for this project. It holds approved summaries of workflow
 | [`architecture/`](architecture/README.md) | Decisions, designs, spikes and reviews |
 | [`catalog/`](catalog/README.md) | Capability entries for later automation |
 | [`templates/`](templates/) | Starting files for new documents |
+| [`viewer/`](viewer/README.md) | Optional site for reading the records on your computer |
 | [`.agents/skills/`](.agents/skills/) | Shared skills, linked into [`.claude/skills/`](.claude/skills/) for Claude Code |
 
 Open the repository root in your agent client. No MCP servers are enabled. Keep tokens in environment variables.
@@ -39,6 +40,14 @@ You can answer **unknown**, **skip** or **discover automatically**. Read the [cl
 | Keep the workspace healthy and current | `workspace-health`, `knowledge-sync`, `workspace-upgrade` |
 
 To add a record by hand, run `npm run new -- <kind> <id> [--owner "<role>"]`. Kinds are `system`, `integration`, `workflow`, `requirement`, `spike`, `rfc`, `review`, `adr` and `capability`.
+
+## Read the records in a browser
+
+```bash
+npm run viewer
+```
+
+This starts the optional [documentation viewer](viewer/README.md) on your computer and opens it. It never changes a file. The first start installs the viewer's own packages.
 
 ## Checks
 
