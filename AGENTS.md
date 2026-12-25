@@ -47,7 +47,7 @@ For a new project, a context update or a health check, use [init-workspace](.age
 
 ## Maintenance
 
-Use `knowledge-sync` for approved source updates and semantic review. Use `workspace-health` before decisions and after cross-document changes. Keep review dates, approval and readiness under human control. See [maintenance](docs/maintenance.md).
+Use `workspace-upgrade` for pinned framework changes. Use `knowledge-sync` for approved source updates and semantic review. Use `workspace-health` before decisions and after cross-document changes. Keep review dates, approval and readiness under human control. See [maintenance](docs/maintenance.md).
 
 ## Analysis and decision authority
 

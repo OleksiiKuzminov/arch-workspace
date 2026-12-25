@@ -75,6 +75,12 @@ For a read-only walkthrough, ask an agent to use `automation-readiness` on `exam
 
 ## Maintenance
 
+| Need | Entry point |
+| --- | --- |
+| Review stale documents, health and dependencies | `workspace-health` and `npm run health` |
+| Check approved sources and prepare a review | [knowledge-sync](docs/knowledge-sync.md) and `npm run check:sources` |
+| Preview a pinned upgrade in a project copy | [workspace-upgrade](docs/upgrades.md) |
+
 See [workspace health](docs/maintenance.md) for automated reports, dependency tracking and safe repairs.
 
 ## Checks
