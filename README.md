@@ -1,6 +1,6 @@
 # arch-workspace
 
-Generic starter for AI Solution Architect work on any project. It gives Codex, Antigravity, and Grok Build a shared instruction file, shared skills, documentation folders, and templates. It does not contain a real project's workflows, systems, or internal details.
+Generic starter for AI Solution Architect work on any project. It gives Claude Code, Codex, Antigravity, and Grok Build a shared instruction file, shared skills, documentation folders, and templates. It does not contain a real project's workflows, systems, or internal details.
 
 Start with the [fictional release review](examples/release-review/README.md). It connects a requirement to a manual workflow, an integration, a capability, an investigation and a proposed decision.
 
@@ -9,17 +9,18 @@ Start with the [fictional release review](examples/release-review/README.md). It
 | Path | Purpose |
 | --- | --- |
 | [`AGENTS.md`](AGENTS.md) | Shared agent instructions |
+| [`CLAUDE.md`](CLAUDE.md) | Claude Code instruction bridge (`@AGENTS.md`) |
 | [`docs/`](docs/index.md) | Project documentation map, glossary, and indexes |
 | [`templates/`](templates/) | Starting files for new documents |
 | [`catalog/`](catalog/README.md) | Machine-readable capability or procedure entries |
 | [`architecture/`](architecture/README.md) | ADRs and later design docs |
-| [`.agents/skills/`](.agents/skills/) | Shared Agent Skills |
+| [`.agents/skills/`](.agents/skills/) | Canonical shared Agent Skills (linked into [`.claude/skills/`](.claude/skills/) for Claude Code) |
 | [`tools/`](tools/) | Local lint and catalog checks |
 
 ## Open in each tool
 
 1. Clone this repository and open the **repo root**.
-2. Codex, Antigravity, and Grok Build Agents Window read root `AGENTS.md` and `.agents/skills/`.
+2. Codex, Antigravity, and Grok Build Agents Window read root `AGENTS.md` and `.agents/skills/`. Claude Code reads `CLAUDE.md` (which imports `@AGENTS.md`) and discovers the linked project skills in `.claude/skills/` (if Git symlinks were disabled on Windows, run `npm run indexes` to repair local junctions).
 3. Trust the workspace before expecting project MCP files to load.
 4. Grok Build Cloud Agents use the repository checkout. Confirm skills and MCP in that product; hosted Cloud Agents do not read a laptop's `~/.cursor/mcp.json`.
 
@@ -29,6 +30,7 @@ Grok Build Terminal UI is out of scope for this starter.
 
 Project MCP files are present and empty:
 
+- Claude Code: [`.mcp.json`](.mcp.json)
 - Codex: [`.codex/config.toml`](.codex/config.toml)
 - Antigravity: [`.agents/mcp_config.json`](.agents/mcp_config.json)
 - Grok Build Agents Window: [`.cursor/mcp.json`](.cursor/mcp.json)
@@ -97,7 +99,7 @@ After changing a document or capability, run `npm run indexes`, inspect the gene
 The [pull request workflow](.github/workflows/check.yml) runs the same checks on pull requests and pushes to main.
 
 - `npm run lint-docs` checks metadata, structured document references, local Markdown file links and `#heading` anchors, known secret patterns, and Mermaid syntax in fences and `.mmd` files.
-- `npm run validate-catalog` checks the schema, readiness rules, references and generated indexes. The root catalog starts empty. The fictional project and its IDs remain isolated.
+- `npm run validate-catalog` checks the schema, readiness rules, references, generated indexes, and `.claude/skills/` links (`npm run indexes` updates indexes and synchronizes `.claude/skills/`). The root catalog starts empty. The fictional project and its IDs remain isolated.
 - `npm test` runs regression tests in temporary directories using the fictional project and [fixtures](tests/fixtures/).
 
 These checks cannot establish whether a source is accurate, an approval is genuine or a check is safe to deploy. Review those questions with the accountable owner. The pattern scan is limited to recognizable formats, so review the diff for sensitive material too.

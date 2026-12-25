@@ -19,7 +19,7 @@ function copy(t) {
     fs.cpSync(p, file(p), {recursive:true});
   }
   fs.symlinkSync(path.resolve('node_modules'), file('node_modules'), 'junction');
-  for (const p of ['AGENTS.md', 'docs/context.md', 'docs/open-questions.md', '.cursor/mcp.json']) {
+  for (const p of ['AGENTS.md', 'docs/context.md', 'docs/open-questions.md', '.cursor/mcp.json', '.mcp.json']) {
     put(p, 'existing content');
   }
   function run(mode, expected = 0) {
@@ -51,6 +51,7 @@ test('doctor leaves the starter uninitialized and init preserves previous answer
   const report = run('doctor');
   assert.match(report,/Pending topics: role/);
   assert.match(report,/Skipped topics: tools/);
+  assert.match(report,/\.mcp\.json present/);
   run('init');
   run('validate');
   assert.deepEqual(snapshot(), before);

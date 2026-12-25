@@ -13,12 +13,89 @@ function hasValue(value, pattern) {
     Object.values(value).some(item => hasValue(item, pattern));
 }
 
+function planClaudeSkills(write, onError) {
+  const actions = [];
+  const agentsSkillsDir = path.join('.agents', 'skills');
+  const claudeSkillsDir = path.join('.claude', 'skills');
+
+  for (const dir of ['.claude', claudeSkillsDir]) {
+    const st = fs.lstatSync(dir, { throwIfNoEntry: false });
+    if (st && (st.isSymbolicLink() || !st.isDirectory())) {
+      onError(dir.replaceAll('\\', '/'), 'refusing to use a linked or non-directory .claude path');
+      return actions;
+    }
+  }
+
+  const canonical = fs.existsSync(agentsSkillsDir)
+    ? fs
+        .readdirSync(agentsSkillsDir, { withFileTypes: true })
+        .filter(e => e.isDirectory() && fs.existsSync(path.join(agentsSkillsDir, e.name, 'SKILL.md')))
+        .map(e => e.name)
+        .sort()
+    : [];
+  const canonicalSet = new Set(canonical);
+
+  if (fs.existsSync(claudeSkillsDir)) {
+    for (const entry of fs.readdirSync(claudeSkillsDir, { withFileTypes: true })) {
+      if (canonicalSet.has(entry.name) || !entry.isSymbolicLink()) continue;
+      const entryPath = path.join(claudeSkillsDir, entry.name);
+      const rawTarget = fs.readlinkSync(entryPath);
+      if (rawTarget.replaceAll('\\', '/').includes('.agents/skills/') && !fs.existsSync(path.join(entryPath, 'SKILL.md'))) {
+        if (write) actions.push(() => fs.rmSync(entryPath, { recursive: true, force: true }));
+        else onError(path.posix.join('.claude/skills', entry.name), 'stale Claude Code skill link, run npm run indexes');
+      }
+    }
+  }
+
+  for (const name of canonical) {
+    const expectedSkill = fs.realpathSync(path.join(agentsSkillsDir, name, 'SKILL.md'));
+    const linkPath = path.join(claudeSkillsDir, name);
+    const relDisplay = path.posix.join('.claude/skills', name);
+    let matches = false;
+    try {
+      matches = fs.realpathSync(path.join(linkPath, 'SKILL.md')) === expectedSkill;
+    } catch {
+      matches = false;
+    }
+    if (matches) continue;
+    if (!write) {
+      onError(relDisplay, 'missing or out-of-sync Claude Code skill link, run npm run indexes');
+      continue;
+    }
+    const relTarget = path.posix.relative('.claude/skills', path.posix.join('.agents/skills', name));
+    const existing = fs.lstatSync(linkPath, { throwIfNoEntry: false });
+    const isGitStub = existing?.isFile() && read(linkPath).trim() === relTarget;
+    if (existing && !existing.isSymbolicLink() && !isGitStub) {
+      onError(relDisplay, 'refusing to overwrite non-symlink path in .claude/skills');
+      continue;
+    }
+    actions.push(() => {
+      if (fs.lstatSync(linkPath, { throwIfNoEntry: false })) fs.unlinkSync(linkPath);
+      fs.mkdirSync(claudeSkillsDir, { recursive: true });
+      try {
+        fs.symlinkSync(relTarget, linkPath, 'dir');
+      } catch (err) {
+        if (process.platform === 'win32' && err?.code === 'EPERM') {
+          fs.symlinkSync(path.resolve(agentsSkillsDir, name), linkPath, 'junction');
+        } else {
+          throw err;
+        }
+      }
+    });
+  }
+  return actions;
+}
+
 export function validateCatalog({ write = false } = {}) {
   const ajv = new Ajv({ allErrors: true, strict: true });
   ajv.addFormat('date', validDate);
   const validate = ajv.compile(JSON.parse(read('catalog/schema.json')));
   const pendingWrites = [];
   let failed = false;
+  const skillActions = planClaudeSkills(write, (file, message) => {
+    failed = true;
+    console.error(file + ': ' + message);
+  });
 
   for (const root of roots()) {
     function report(file, message) {
@@ -80,6 +157,7 @@ export function validateCatalog({ write = false } = {}) {
   }
   if (!failed && write) {
     for (const [file, content] of pendingWrites) fs.writeFileSync(file, content);
+    for (const act of skillActions) act();
   }
   return !failed;
 }

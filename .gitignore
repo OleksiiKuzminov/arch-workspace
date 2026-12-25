@@ -7,5 +7,7 @@ credentials.json
 .DS_Store
 node_modules/
 .codex-log/
+CLAUDE.local.md
+.claude/settings.local.json
 
 /reports/

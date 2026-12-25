@@ -15,7 +15,7 @@ function humanize(slug) {
 }
 
 function yamlScalar(value) {
-  return stringify(value).trim();
+  return stringify(value, { lineWidth: 0 }).trim();
 }
 
 function existingIds() {
@@ -105,10 +105,10 @@ export function scaffold({
   if (normalizedKind === 'system') {
     outFile = path.join('docs/systems', id + '.md');
     content = read('templates/system-card.md')
-      .replace('id: <system-id>', 'id: ' + id)
-      .replace('owner: unassigned', 'owner: ' + yamlScalar(owner))
-      .replace('last-reviewed: YYYY-MM-DD', 'last-reviewed: ' + today)
-      .replace('# <System id>: <System name>', `# ${id}: ${label}`);
+      .replace('id: <system-id>', () => 'id: ' + id)
+      .replace('owner: unassigned', () => 'owner: ' + yamlScalar(owner))
+      .replace('last-reviewed: YYYY-MM-DD', () => 'last-reviewed: ' + today)
+      .replace('# <System id>: <System name>', () => `# ${id}: ${label}`);
   } else if (normalizedKind === 'integration') {
     const parentSystem = system || id;
     if (!ID_RE.test(parentSystem) || !fs.existsSync(path.join('docs/systems', parentSystem + '.md'))) {
@@ -122,63 +122,63 @@ export function scaffold({
       outFile = path.join('docs/integrations', parentSystem, 'contract.md');
     }
     content = read('templates/integration-spec.md')
-      .replace('id: <system-id>-<api-id>', 'id: ' + recordId)
-      .replace('system_refs: [<system-id>]', `system_refs: [${parentSystem}]`)
-      .replace('owner: unassigned', 'owner: ' + yamlScalar(owner))
-      .replace('last-reviewed: YYYY-MM-DD', 'last-reviewed: ' + today)
-      .replace('# Integration: <this project> <-> <System id>', `# Integration: ${label} (${parentSystem})`);
+      .replace('id: <system-id>-<api-id>', () => 'id: ' + recordId)
+      .replace('system_refs: [<system-id>]', () => `system_refs: [${parentSystem}]`)
+      .replace('owner: unassigned', () => 'owner: ' + yamlScalar(owner))
+      .replace('last-reviewed: YYYY-MM-DD', () => 'last-reviewed: ' + today)
+      .replace('# Integration: <this project> <-> <System id>', () => `# Integration: ${label} (${parentSystem})`);
   } else if (normalizedKind === 'workflow') {
     outFile = path.join('docs/workflows', id, 'workflow.md');
     content = read('templates/workflow.md')
-      .replace('id: <workflow-id>', 'id: ' + id)
-      .replace('owner: unassigned', 'owner: ' + yamlScalar(owner))
-      .replace('last-reviewed: YYYY-MM-DD', 'last-reviewed: ' + today)
-      .replace('# <Workflow name>', '# ' + label);
+      .replace('id: <workflow-id>', () => 'id: ' + id)
+      .replace('owner: unassigned', () => 'owner: ' + yamlScalar(owner))
+      .replace('last-reviewed: YYYY-MM-DD', () => 'last-reviewed: ' + today)
+      .replace('# <Workflow name>', () => '# ' + label);
   } else if (normalizedKind === 'adr') {
     const num = nextAdrNumber(ids);
     recordId = 'ADR-' + num;
     outFile = path.join('architecture/adrs', `${num}-${id.toLowerCase()}.md`);
     content = read('templates/adr.md')
-      .replaceAll('ADR-NNNN', recordId)
-      .replace('owner: unassigned', 'owner: ' + yamlScalar(owner))
-      .replace('last-reviewed: YYYY-MM-DD', 'last-reviewed: ' + today)
-      .replace('date: YYYY-MM-DD', 'date: ' + today)
-      .replace('<short decision title>', label);
+      .replaceAll('ADR-NNNN', () => recordId)
+      .replace('owner: unassigned', () => 'owner: ' + yamlScalar(owner))
+      .replace('last-reviewed: YYYY-MM-DD', () => 'last-reviewed: ' + today)
+      .replace('date: YYYY-MM-DD', () => 'date: ' + today)
+      .replace('<short decision title>', () => label);
   } else if (normalizedKind === 'requirement') {
     outFile = path.join('docs/requirements', id + '.md');
     content = read('templates/requirement.md')
-      .replace('id: <requirement-id>', 'id: ' + id)
-      .replace('owner: unassigned', 'owner: ' + yamlScalar(owner))
-      .replace('last-reviewed: YYYY-MM-DD', 'last-reviewed: ' + today)
-      .replace('# <Observable outcome>', '# ' + label);
+      .replace('id: <requirement-id>', () => 'id: ' + id)
+      .replace('owner: unassigned', () => 'owner: ' + yamlScalar(owner))
+      .replace('last-reviewed: YYYY-MM-DD', () => 'last-reviewed: ' + today)
+      .replace('# <Observable outcome>', () => '# ' + label);
   } else if (normalizedKind === 'spike') {
     outFile = path.join('architecture/spikes', id + '.md');
     content = read('templates/spike.md')
-      .replace('id: <spike-id>', 'id: ' + id)
-      .replace('owner: unassigned', 'owner: ' + yamlScalar(owner))
-      .replace('last-reviewed: YYYY-MM-DD', 'last-reviewed: ' + today)
-      .replace('# <Question to resolve>', '# ' + label);
+      .replace('id: <spike-id>', () => 'id: ' + id)
+      .replace('owner: unassigned', () => 'owner: ' + yamlScalar(owner))
+      .replace('last-reviewed: YYYY-MM-DD', () => 'last-reviewed: ' + today)
+      .replace('# <Question to resolve>', () => '# ' + label);
   } else if (normalizedKind === 'review') {
     outFile = path.join('architecture/reviews', id + '.md');
     content = read('templates/review.md')
-      .replace('id: <review-id>', 'id: ' + id)
-      .replace('owner: unassigned', 'owner: ' + yamlScalar(owner))
-      .replace('last-reviewed: YYYY-MM-DD', 'last-reviewed: ' + today)
-      .replace('# <Review subject and revision>', '# ' + label);
+      .replace('id: <review-id>', () => 'id: ' + id)
+      .replace('owner: unassigned', () => 'owner: ' + yamlScalar(owner))
+      .replace('last-reviewed: YYYY-MM-DD', () => 'last-reviewed: ' + today)
+      .replace('# <Review subject and revision>', () => '# ' + label);
   } else if (normalizedKind === 'rfc') {
     outFile = path.join('architecture/design', id + '.md');
     content = read('templates/rfc.md')
-      .replace('id: <rfc-id>', 'id: ' + id)
-      .replace('owner: unassigned', 'owner: ' + yamlScalar(owner))
-      .replace('last-reviewed: YYYY-MM-DD', 'last-reviewed: ' + today)
-      .replace('# RFC: <title>', '# RFC: ' + label);
+      .replace('id: <rfc-id>', () => 'id: ' + id)
+      .replace('owner: unassigned', () => 'owner: ' + yamlScalar(owner))
+      .replace('last-reviewed: YYYY-MM-DD', () => 'last-reviewed: ' + today)
+      .replace('# RFC: <title>', () => '# RFC: ' + label);
   } else if (normalizedKind === 'capability') {
     outFile = path.join('catalog', id + '.yaml');
     content = read('templates/catalog-entry.yaml')
-      .replace('id: replace-me', 'id: ' + id)
-      .replace('name: Unnamed capability', 'name: ' + yamlScalar(label))
-      .replace('owner: unassigned', 'owner: ' + yamlScalar(owner))
-      .replace('last-reviewed: null', 'last-reviewed: ' + today);
+      .replace('id: replace-me', () => 'id: ' + id)
+      .replace('name: Unnamed capability', () => 'name: ' + yamlScalar(label))
+      .replace('owner: unassigned', () => 'owner: ' + yamlScalar(owner))
+      .replace('last-reviewed: null', () => 'last-reviewed: ' + today);
   }
 
   if (ids.has(recordId)) {
