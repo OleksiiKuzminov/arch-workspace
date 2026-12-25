@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 // Only framework files may participate. Personal settings and project records never do.
-const managed = /^(?:(?:tools|templates|tests|examples\/release-review|\.agents\/skills|\.claude\/skills|\.github\/(?:workflows|maintenance))\/.+|\.github\/pull_request_template\.md|\.gitignore|AGENTS\.md|CLAUDE\.md|README\.md|LICENSE|package(?:-lock)?\.json|starter\.json|workspace\.schema\.json|catalog\/(?:schema\.json|README\.md)|docs\/(?:glossary|maintenance|knowledge-sync|upgrades)\.md|docs\/systems\/README\.md|architecture\/(?:README\.md|diagrams\/README\.md))$/;
+const managed = /^(?:(?:tools|templates|tests|examples\/release-review|\.agents\/skills|\.claude\/skills|\.github\/(?:workflows|maintenance))\/.+|\.github\/pull_request_template\.md|\.gitignore|AGENTS\.md|CLAUDE\.md|README\.md|LICENSE|package(?:-lock)?\.json|starter\.json|workspace\.schema\.json|catalog\/(?:schema\.json|README\.md)|docs\/glossary\.md|docs\/systems\/README\.md|architecture\/(?:README\.md|diagrams\/README\.md))$/;
 const pin = /^[a-f0-9]{40}$/;
 const lock = '.workspace-base.json';
 const stat = file=>fs.lstatSync(file,{throwIfNoEntry:false});
@@ -107,6 +107,7 @@ function ignoreSatisfied(source, from, to, targetFile, hasBefore, hasAfter) {
 
 export function upgrade({project,repo,from,to,apply=false}) {
   if (!repo || !to || !pin.test(to)) throw Error('Supply --repo and a full --to commit SHA');
+  let omitted;
   const target = fs.realpathSync(project);
   const source = fs.realpathSync(repo);
   if (git(target,['rev-parse','--show-toplevel']).toString().trim() !== target) throw Error('Run from the project root');
@@ -116,6 +117,10 @@ export function upgrade({project,repo,from,to,apply=false}) {
     const saved = JSON.parse(fs.readFileSync(record,'utf8'));
     if (!pin.test(saved.commit) || (from && from !== saved.commit)) throw Error('Baseline conflict');
     from = saved.commit;
+    omitted = saved.omitted;
+    if (omitted !== undefined && !(Array.isArray(omitted) && omitted.every(item => typeof item === 'string' && item))) {
+      throw Error('Expected a list of omitted paths in ' + lock);
+    }
   }
   if (!from || !pin.test(from)) throw Error('Supply --from with the exact original starter commit');
   for (const sha of [from,to]) {
@@ -134,6 +139,8 @@ export function upgrade({project,repo,from,to,apply=false}) {
   for (const file of new Set([...before.keys(),...after.keys()])) {
     const a=before.get(file), b=after.get(file), c=current.get(file);
     if (a===b) continue;
+    // The project was created without these files, so their upstream changes do not concern it.
+    if (omitted?.some(item => item.endsWith('/') ? file.startsWith(item) : file === item)) continue;
     // Keep a customized ignore list only when it already incorporates all ignore rule deltas.
     if (file === '.gitignore' && a!==c && c &&
         ignoreSatisfied(source, from, to, path.join(target, file), Boolean(a), Boolean(b))) {
@@ -159,7 +166,7 @@ export function upgrade({project,repo,from,to,apply=false}) {
   let seededRegistry = false;
   try {
     const next = path.join(tmp,'next.json');
-    fs.writeFileSync(next, JSON.stringify({commit:to,version},null,2)+'\n',{flag:'wx'});
+    fs.writeFileSync(next, JSON.stringify({commit:to,version,omitted},null,2)+'\n',{flag:'wx'});
     if (patch) {
       git(target,['apply','--whitespace=nowarn','-'],patch);
       patched = true;

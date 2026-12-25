@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import MarkdownIt from 'markdown-it';
 import { parse } from 'yaml';
-import { files, project, read, REF_KINDS, validDate } from './project.mjs';
+import { files, INACTIVE, project, read, REF_KINDS, validDate } from './project.mjs';
 
 const markdown = new MarkdownIt();
 const id = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
@@ -21,6 +21,26 @@ export function affected(edges, changed) {
   for (const item of seen) for (const next of reverse.get(item) || []) seen.add(next);
   return [...seen].sort();
 }
+
+// Find questions written as "Open question:" outside code. Those that point to the register are tracked there.
+function untracked(tokens, offset) {
+  const found = [];
+  let start = 0;
+  for (const token of tokens) {
+    if (token.map) start = token.map[0];
+    let line = start + offset + 1, current;
+    for (const child of token.children || []) {
+      if (['softbreak','hardbreak'].includes(child.type)) line++;
+      const text = child.type === 'text' ? child.content.split(/(?=open question:)/i) : [child.attrGet('href') || child.content];
+      for (const part of text) {
+        if (child.type === 'text' && /^open question:/i.test(part)) found.push(current = {line, tracked:false});
+        if (current && registered(part)) current.tracked = true;
+      }
+    }
+  }
+  return found.filter(q => !q.tracked).map(q => q.line);
+}
+const registered = text => /open-questions\.md/.test(text);
 
 export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   const findings = [], edges = [], nodes = new Map();
@@ -50,6 +70,8 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
       nodes.set(diagId, { id: diagId, kind: 'diagram', rel });
     }
   }
+  // The starter's own pages do not age in a project. Their review clock starts once the project takes ownership.
+  const inherited = n => fs.existsSync(absolute('.workspace-base.json')) && n.owner === 'Workspace maintainers';
   const byFile = new Map([...nodes.values()].map(n => [n.rel, n.id]));
   const links = new Map();
   function connect(from,to) {
@@ -72,7 +94,7 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
     const date = n['last-reviewed'];
     if (!Number.isSafeInteger(interval) || interval < 1) {
       report('freshness','Use a positive integer review interval','error');
-    } else if (n.status !== 'retired') {
+    } else if (n.status !== 'retired' && !inherited(n)) {
       if (!validDate(date)) report('freshness','Review date missing or invalid');
       else {
         const age = Math.round((Date.parse(today) - Date.parse(date))/day);
@@ -96,14 +118,29 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
           continue;
         }
         connect(n.id,target);
-        if (n.status !== 'retired' && ['retired','superseded','rejected'].includes(ref.status)) {
+        if (n.status !== 'retired' && INACTIVE.includes(ref.status)) {
           report('consistency','Review dependency on inactive ' + target);
         }
       }
     }
+    // Report where a question is, never its text.
+    const ask = (count, where = '') => {
+      if (count && !INACTIVE.includes(n.status)) {
+        report('questions','Answer or register ' + count + ' open question' + (count > 1 ? 's' : '') + where,'info');
+      }
+    };
+    if (n.kind === 'capability' && Array.isArray(n.open_questions)) {
+      ask(n.open_questions.filter(q => !registered(String(q))).length);
+    }
     if (!n.rel.endsWith('.md')) continue;
-    const body = read(absolute(n.rel)).replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/,'');
-    for (const token of markdown.parse(body,{})) {
+    const source = read(absolute(n.rel));
+    const header = /^---\r?\n[\s\S]*?\r?\n---\r?\n/.exec(source)?.[0] || '';
+    const tokens = markdown.parse(source.slice(header.length),{});
+    if (n.rel !== 'docs/open-questions.md') {
+      const lines = untracked(tokens,header.split('\n').length - 1);
+      ask(lines.length,', line' + (lines.length > 1 ? 's ' : ' ') + lines.join(', '));
+    }
+    for (const token of tokens) {
       for (const child of token.children || []) {
         const href = child.attrGet('href') || child.attrGet('src');
         if (!href || /^(https?:|#|mailto:)/i.test(href)) continue;

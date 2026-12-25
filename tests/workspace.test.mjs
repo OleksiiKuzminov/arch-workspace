@@ -301,6 +301,25 @@ test('keeps .claude/skills synchronized with .agents/skills and validates CLAUDE
   assert.deepEqual(fs.readdirSync(outside), []);
 });
 
+test('document status must come from the short list for its kind', t => {
+  const { dir, put, run, ok } = sandbox(t);
+  const page = status => `---\nid: billing\nowner: finance\nstatus: ${status}\nlast-reviewed: 2026-12-25\n---\n# Billing\n`;
+  const adr = status => page(status).replace('id: billing', 'id: ADR-0009');
+  for (const [file, make, good, bad] of [
+    ['docs/systems/billing.md', page, ['reviewed', 'approved', 'rejected', 'superseded', 'retired'], ['banana', 'accepted']],
+    ['architecture/adrs/0009-ledger.md', adr, ['proposed', 'accepted', 'rejected', 'deprecated', 'superseded'], ['draft', 'approved']]
+  ]) {
+    for (const status of good) { put(file, make(status)); ok(run('validate-catalog', '--write')); }
+    for (const status of bad) {
+      put(file, make(status));
+      const result = run('validate-catalog');
+      assert.equal(result.status, 1, status);
+      assert.ok(result.log.includes(file + ': use a listed status'), result.log);
+    }
+    fs.rmSync(path.join(dir, file));
+  }
+});
+
 test('secret scan accepts ordinary hyphenated names', t => {
   const { put, run, ok } = sandbox(t);
   put('notes.md', '# Notes\n\nrisk-assessment-for-payments\ntask-decomposition-strategy\ndisk-encryption-at-rest\n');

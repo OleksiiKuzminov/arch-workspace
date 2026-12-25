@@ -2,7 +2,18 @@
 
 Generic starter for AI Solution Architect work on any project. It gives Claude Code, Codex, Antigravity, and Grok Build a shared instruction file, shared skills, documentation folders, and templates. It does not contain a real project's workflows, systems, or internal details.
 
-Start with the [fictional release review](examples/release-review/README.md). It connects a requirement to a manual workflow, an integration, a capability, an investigation and a proposed decision.
+To start a project, [create a clean copy](#create-a-project). To see what a finished set of records looks like, read the [fictional release review](examples/release-review/README.md). It connects a requirement to a manual workflow, an integration, a capability, an investigation and a proposed decision.
+
+## Create a project
+
+From a clean checkout of this starter:
+
+```bash
+npm ci --ignore-scripts
+npm run workspace:create -- ../my-project --name "My project"
+```
+
+The command writes the committed starter files to a new or empty folder, together with the project files that onboarding fills in. It leaves out the starter's tests, the fictional example and this README, and gives the project a README of its own. The starter commit and version go into `.workspace-base.json`, so later [upgrades](.agents/skills/workspace-upgrade/references/upgrades.md) know where the project began. Nothing is installed, committed or pushed. The command prints those next steps.
 
 ## What lives where
 
@@ -39,7 +50,7 @@ No servers are enabled. Add a wiki, tracker, or other server later, and keep tok
 
 ## Guided onboarding
 
-In a separate project copy, install the locked dependencies with `npm ci --ignore-scripts`. Ask your agent to use [init-workspace](.agents/skills/init-workspace/SKILL.md). If discovery is unavailable, point the agent to that file directly.
+In the project folder, install the locked dependencies with `npm ci --ignore-scripts`. Ask your agent to use [init-workspace](.agents/skills/init-workspace/SKILL.md). If discovery is unavailable, point the agent to that file directly.
 
 | Mode | Prompt |
 | --- | --- |
@@ -57,7 +68,7 @@ The conversation handles the interview and targeted updates. The local commands 
 
 ## Start a project manually
 
-1. Make a separate project copy. Keep the starter and its examples generic. Read the [classification rules](docs/glossary.md).
+1. [Create the project](#create-a-project). Keep the starter and its examples generic. Read the [classification rules](docs/glossary.md).
 2. Fill in [context](docs/context.md), [requirements](docs/requirements/README.md) and [open questions](docs/open-questions.md) using approved summaries.
 3. Document one [system](docs/systems/catalog.md), [integration](docs/integrations/README.md) and [workflow](docs/workflows/README.md) using [templates](templates/) or `npm run new -- <kind> <id> [--owner "<role>"]` (`system`, `integration`, `workflow`, `requirement`, `spike`, `rfc`, `review`, `adr`, `capability`). Put `id`, `owner`, `status` and an actual `last-reviewed` date in each document header. Use stable IDs in reference lists.
 4. Add a [capability](catalog/README.md) and assess what can run unattended. Keep live evidence and credentials outside the workspace.
@@ -80,10 +91,10 @@ For a read-only walkthrough, ask an agent to use `automation-readiness` on `exam
 | Need | Entry point |
 | --- | --- |
 | Review stale documents, health and dependencies | `workspace-health` and `npm run health` |
-| Check approved sources and prepare a review | [knowledge-sync](docs/knowledge-sync.md) and `npm run check:sources` |
-| Preview a pinned upgrade in a project copy | [workspace-upgrade](docs/upgrades.md) |
+| Check approved sources and prepare a review | [knowledge-sync](.agents/skills/knowledge-sync/references/monitoring.md) and `npm run check:sources` |
+| Preview a pinned upgrade in a project copy | [workspace-upgrade](.agents/skills/workspace-upgrade/references/upgrades.md) |
 
-See [workspace health](docs/maintenance.md) for automated reports, dependency tracking and safe repairs.
+See [workspace health](.agents/skills/workspace-health/references/maintenance.md) for automated reports, dependency tracking and safe repairs.
 
 ## Checks
 
@@ -98,7 +109,7 @@ After changing a document or capability, run `npm run indexes`, inspect the gene
 
 The [pull request workflow](.github/workflows/check.yml) runs the same checks on pull requests and pushes to main. It also runs the starter's own tests until `workspace.yaml` exists.
 
-- `npm run lint-docs` checks metadata, structured document references, local Markdown file links and `#heading` anchors, known secret patterns, and Mermaid syntax in fences and `.mmd` files.
+- `npm run lint-docs` checks metadata, document status, structured document references, local Markdown file links and `#heading` anchors, known secret patterns, and Mermaid syntax in fences and `.mmd` files.
 - `npm run validate-catalog` checks the schema, readiness rules, references, generated indexes, and `.claude/skills/` links (`npm run indexes` updates indexes and synchronizes `.claude/skills/`). The root catalog starts empty. The fictional project and its IDs remain isolated.
 - `npm test` is separate from `npm run check`. Run it after changing or upgrading `tools/`, `templates/` or schemas. It tests the starter's tools in temporary directories using the fictional project and [fixtures](tests/fixtures/).
 

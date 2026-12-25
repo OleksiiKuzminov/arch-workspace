@@ -62,6 +62,13 @@ function kindOf(file) {
   if (file.startsWith('docs/requirements/')) return 'requirement';
 }
 
+// Capabilities have their own list in catalog/schema.json.
+const statuses = {
+  decision: ['proposed', 'accepted', 'rejected', 'deprecated', 'superseded'],
+  document: ['draft', 'reviewed', 'approved', 'rejected', 'superseded', 'retired']
+};
+export const INACTIVE = ['retired', 'superseded', 'rejected', 'deprecated'];
+
 const idPattern = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
 const nonblank = x => typeof x === 'string' && x.trim().length > 0;
 const cell = x => x.replaceAll('|', '\\|').replace(/\s+/g, ' ');
@@ -92,6 +99,8 @@ export function project(root, rawReport, write = false, pending = null) {
       }
       if (docs.has(meta.id)) report(rel, 'duplicate document id');
       const kind = kindOf(rel);
+      const allowed = statuses[kind] || statuses.document;
+      if (!allowed.includes(meta.status)) report(rel, 'use a listed status: ' + allowed.join(', '));
       const title = /^#\s+(.+)$/m.exec(source)?.[1] || meta.id;
       if (kind === 'system' && path.basename(rel, '.md') !== meta.id) report(rel, 'system id must match filename');
       if (kind === 'workflow' && rel.split('/')[2] !== meta.id) report(rel, 'workflow id must match folder');
