@@ -43,7 +43,7 @@ jobs:
       - name: Cross-platform E2E journeys
         id: e2e
         continue-on-error: true
-        run: node --test --test-concurrency=1 tests/e2e
+        run: node --test --test-concurrency=1 tests/e2e/setup.e2e.test.mjs tests/e2e/authoring.e2e.test.mjs tests/e2e/recovery.e2e.test.mjs tests/e2e/upgrade-viewer.e2e.test.mjs
       - name: Report suite results
         if: always()
         shell: bash
