@@ -30,6 +30,7 @@ For a new project, a context update or a health check, use [init-workspace](.age
 
 - One document per workflow, system, integration, capability, or decision. Link; do not copy.
 - Start from `templates/`. Keep front matter: `id`, `owner`, `status`, `last-reviewed`.
+- Document `status` is `draft`, `reviewed`, `approved`, `rejected`, `superseded` or `retired`. ADRs use `proposed`, `accepted`, `rejected`, `deprecated` or `superseded`.
 - Diagrams as Mermaid (`.mmd` or fenced `mermaid` blocks) next to the doc.
 - Mark unknowns as `Open question:` instead of guessing.
 - Separate facts (observed or told by an owner) from proposals.
@@ -47,7 +48,7 @@ For a new project, a context update or a health check, use [init-workspace](.age
 
 ## Maintenance
 
-Use `workspace-upgrade` for pinned framework changes. Use `knowledge-sync` for approved source updates and semantic review. Use `workspace-health` before decisions and after cross-document changes. Keep review dates, approval and readiness under human control. See [maintenance](docs/maintenance.md).
+Use `workspace-upgrade` for pinned framework changes. Use `knowledge-sync` for approved source updates and semantic review. Use `workspace-health` before decisions and after cross-document changes. Keep review dates, approval and readiness under human control. See [maintenance](.agents/skills/workspace-health/references/maintenance.md).
 
 ## Analysis and decision authority
 

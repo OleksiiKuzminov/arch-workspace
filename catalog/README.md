@@ -7,7 +7,7 @@ last-reviewed: 2026-12-25
 
 # Capability catalog
 
-One file describes a unit of work. Start with the [template](../templates/catalog-entry.yaml), assign a unique filename and matching `id`, then replace the name. See the [fictional example](../examples/release-review/catalog/check-release.yaml).
+One file describes a unit of work. Start with the [template](../templates/catalog-entry.yaml), assign a unique filename and matching `id`, then replace the name.
 
 ## Editing
 

@@ -46,6 +46,26 @@ test('reports orphan, invalid capability dependency, unanswered question and pla
   }
 });
 
+test('collects inline open questions by location without copying their text', t => {
+  const dir = fixture(t);
+  const file = path.join(dir, 'docs/systems/register.md');
+  const before = fs.readFileSync(file, 'utf8').trimEnd();
+  const line = before.split('\n').length + 2;
+  fs.writeFileSync(file, before + '\n\nOpen question: Who rotates the SYNTHETIC key?\n\n' +
+    '- Open question: Is there a sandbox?\n- Mark gaps as `Open question:` in place.\n\n' +
+    'Open question: Tracked as [Q1](../open-questions.md).\n');
+  const capability = path.join(dir, 'catalog/check-release.yaml');
+  fs.writeFileSync(capability, fs.readFileSync(capability, 'utf8').replace(
+    'open_questions: ["Open question: Q1 in docs/open-questions.md"]',
+    'open_questions: ["Open question: Q1 in docs/open-questions.md", "Which region applies?"]'));
+  const questions = inspect(dir, '2026-12-25').findings.filter(f => f.category === 'questions');
+  const at = name => questions.filter(f => f.file.endsWith(name)).map(f => f.message);
+  assert.deepEqual(at('register.md'), [`Answer or register 2 open questions, lines ${line}, ${line + 2}`]);
+  assert.deepEqual(at('check-release.yaml'), ['Answer or register 1 open question']);
+  assert.deepEqual(at('open-questions.md'), ['Follow up Q1']);
+  assert.ok(questions.every(f => f.severity === 'info' && !f.message.includes('SYNTHETIC')));
+});
+
 test('untouched starter has zero warnings or errors', t => {
   const { nodes, findings } = inspect('.', '2026-12-25');
   const started = fs.existsSync('workspace.yaml') ||
