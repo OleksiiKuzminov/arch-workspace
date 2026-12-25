@@ -1,0 +1,55 @@
+name: Cross-platform E2E
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  e2e:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ubuntu-latest
+            os: ubuntu-latest
+            shell: bash
+          - name: windows-latest-pwsh
+            os: windows-latest
+            shell: pwsh
+          - name: windows-latest-git-bash
+            os: windows-latest
+            shell: bash
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install workspace tools
+        run: npm ci --ignore-scripts
+      - name: Existing starter tests
+        id: unit
+        continue-on-error: true
+        run: npm test
+      - name: Cross-platform E2E journeys
+        id: e2e
+        continue-on-error: true
+        run: node --test --test-concurrency=1 tests/e2e
+      - name: Report suite results
+        if: always()
+        shell: bash
+        run: |
+          echo "Existing npm test: ${{ steps.unit.outcome }}"
+          echo "E2E suite: ${{ steps.e2e.outcome }}"
+          if [ "${{ steps.unit.outcome }}" != "success" ] || [ "${{ steps.e2e.outcome }}" != "success" ]; then
+            exit 1
+          fi
