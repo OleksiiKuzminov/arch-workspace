@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { parse, stringify } from 'yaml';
+import { inspect } from '../tools/health.mjs';
 
 function copy(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arch-init-'));
@@ -108,4 +109,24 @@ test('validate rejects docs/sources.md revisions contradicting sources.yaml', t 
   assert.match(run('validate', 1), /provider/i);
   put('docs/sources.md', read('docs/sources.md').replace('github: Release register', 'snapshot: Release register'));
   run('validate', 0);
+});
+
+test('work items and sources need only their own page', t => {
+  const {file,read,put,run} = copy(t);
+  for (const page of ['docs/context.md', 'docs/open-questions.md']) fs.copyFileSync(page, file(page));
+  put('catalog/README.md', '');
+  run('init');
+  const data = parse(read('workspace.yaml'));
+  assert.equal('priorities' in data, false);
+  assert.equal('sources' in data, false);
+  assert.match(run('doctor'), /No entries in docs\/plan\.md/);
+  put('docs/plan.md', read('docs/plan.md') + '| PLAN-1 | Current workflow | Lead | None | Interview | Reviewed |\n');
+  put('sources.yaml', 'sources:\n  - id: DEMO-1\n    provider: snapshot\n    owner: Release team\n    revision: "1"\n');
+  put('docs/sources.md', read('docs/sources.md') + '| DEMO-1 | Register | snapshot: Release register | 1 | Release team | Read-only |\n');
+  const report = run('doctor');
+  assert.doesNotMatch(report, /No entries in docs\/(?:plan|sources)\.md/);
+  assert.deepEqual(inspect(file('.'), '2026-12-25').findings.filter(f => f.category === 'consistency'), []);
+  // Projects made before 2.1.0 keep both lists. Theirs must still agree.
+  put('workspace.yaml', stringify({...data, priorities: ['OTHER'], sources: []}));
+  assert.match(run('validate', 1), /Reconcile source ID and provider for DEMO-1/);
 });

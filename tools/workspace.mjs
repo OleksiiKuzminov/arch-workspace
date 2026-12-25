@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import Ajv from 'ajv';
 import { parse } from 'yaml';
-import { reconcileSourceRecords, registry } from './knowledge.mjs';
+import { parseTable, reconcileSourceRecords, registry } from './knowledge.mjs';
 
 const assets = '.agents/skills/init-workspace/assets/';
 const outputs = ['workspace.yaml', 'PROJECT.md', 'docs/stakeholders.md', 'docs/sources.md',
@@ -30,7 +30,8 @@ function config(file, validate) {
   }
   const {pending, skipped} = data.onboarding;
   if (pending.some(topic => skipped.includes(topic))) throw Error(file + ' has a topic both pending and skipped');
-  if (new Set(data.sources.map(source => source.id)).size !== data.sources.length) {
+  const sources = data.sources || [];
+  if (new Set(sources.map(source => source.id)).size !== sources.length) {
     throw Error(file + ' contains duplicate source IDs');
   }
   return data;
@@ -88,9 +89,12 @@ export function runWorkspace(mode) {
     const {pending, skipped} = data.onboarding;
     console.log('Pending topics: ' + (pending.join(', ') || 'none'));
     console.log('Skipped topics: ' + (skipped.join(', ') || 'none'));
-    for (const key of ['project.name', 'architect.role', 'sources', 'ai_tools', 'priorities']) {
+    for (const key of ['project.name', 'architect.role', 'ai_tools']) {
       const value = key.split('.').reduce((obj, field) => obj[field], data);
       if (!value?.length) console.log('No recorded value for ' + key);
+    }
+    for (const file of ['docs/sources.md', 'docs/plan.md']) {
+      if (!parseTable(read(file)).length) console.log('No entries in ' + file);
     }
     for (const file of ['.mcp.json', '.codex/config.toml', '.agents/mcp_config.json', '.cursor/mcp.json']) {
       console.log(file + (stat(file)?.isFile() ? ' present' : ' absent'));

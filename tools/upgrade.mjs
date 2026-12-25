@@ -196,13 +196,27 @@ export function upgrade({project,repo,from,to,apply=false}) {
   return plan;
 }
 
+function summary({previous,version,to,changes,conflicts,createEmptyRegistry,applied}) {
+  const list = (label,items)=>items.map(item=>'  ' + label + '  ' + item);
+  const lines = ['Upgrade from ' + previous + ' to ' + version + ', commit ' + to];
+  if (conflicts.length) {
+    lines.push(...list('conflict',conflicts),'Nothing can be applied until these are resolved. The upgrade guide explains how.');
+  } else if (!changes.length && !createEmptyRegistry && !applied) lines.push('No files to change.');
+  else {
+    lines.push(...list('change',changes),...(createEmptyRegistry ? list('create',['sources.yaml']) : []));
+    lines.push(applied ? 'Applied. Run npm ci --ignore-scripts and npm run check, then review the diff.'
+      : 'Preview only, nothing was changed. Add --apply on a separate branch to apply it.');
+  }
+  return lines.join('\n');
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const {values} = parseArgs({options:{
-      repo:{type:'string'}, from:{type:'string'}, to:{type:'string'}, apply:{type:'boolean'}
+      repo:{type:'string'}, from:{type:'string'}, to:{type:'string'}, apply:{type:'boolean'}, json:{type:'boolean'}
     }});
     const result = upgrade({project:process.cwd(),...values});
-    console.log(JSON.stringify(result,null,2));
+    console.log(values.json ? JSON.stringify(result,null,2) : summary(result));
     if (result.conflicts.length) process.exitCode = 2;
   } catch (error) {
     console.error(error.stderr?.length || error instanceof SyntaxError ?

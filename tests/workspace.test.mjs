@@ -229,6 +229,8 @@ test('keeps .claude/skills synchronized with .agents/skills and validates CLAUDE
     .filter(e => e.isDirectory() && fs.existsSync(path.join('.agents/skills', e.name, 'SKILL.md')))
     .map(e => e.name);
   assert.ok(canonicalSkills.length >= 16);
+  // Some clients show the agent only skill names. AGENTS.md says when to use each one.
+  assert.deepEqual(canonicalSkills.filter(name => !read('AGENTS.md').includes('| `' + name + '` |')), []);
   for (const name of canonicalSkills) {
     assert.equal(
       fs.realpathSync(path.join('.claude/skills', name, 'SKILL.md')),

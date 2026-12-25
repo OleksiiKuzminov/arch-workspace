@@ -24,16 +24,18 @@ Use the repository root as the working directory. Read `AGENTS.md`, `docs/glossa
 
 ## Where answers belong
 
+Write each fact once, in the first row that fits. Other pages link to it.
+
 | File | Content |
 | --- | --- |
-| `workspace.yaml` | Confirmed structured facts and interview progress. Follow `workspace.schema.json` and [the starter shape](assets/workspace.yaml). Null or empty lists mean information is still missing unless the topic was completed. |
+| `workspace.yaml` | Name, phase, domain, objectives, the architect's role and deliverables, technology, access rules and interview progress. Follow `workspace.schema.json` and [the starter shape](assets/workspace.yaml). Null or empty lists mean information is still missing unless the topic was completed. |
 | `PROJECT.md` | Project-specific operating boundaries, preferred conventions and links for agents. Keep instructions consistent with `AGENTS.md`. |
 | `README.md` | The project name in the title. Update it when the name changes. |
-| `docs/context.md` | Approved scope, exclusions, constraints, outcomes and current decisions with sources. |
-| `docs/stakeholders.md` | Role responsibilities, review boundaries and decision rights. Never record personal details. |
-| `docs/sources.md` | Authoritative source IDs, approved aliases, revisions and access limitations. Match IDs in `workspace.yaml`. |
+| `docs/context.md` | What is in and out of scope, fixed constraints and the next decision, with sources. Do not repeat the name, phase, domain or objectives. |
+| `docs/stakeholders.md` | Other roles, what they own and what they may decide. Never record personal details. |
+| `docs/sources.md` | Authoritative source IDs, approved aliases, revisions and access limitations. |
 | `docs/tooling.md` | Tool matrix, evidence, client scope, permission needs and verification steps. |
-| `docs/open-questions.md` | Open questions, blocking decisions, owner roles and next checks. Keep closed items. |
-| `docs/plan.md` | Prioritized work tied to outcomes. Give each item a stable ID, dependency, role, next action and completion test. Mirror the ordered IDs in `priorities`. |
+| `docs/open-questions.md` | Questions that block a decision or a work item, with owner roles and next checks. A topic that is only unanswered stays in `onboarding.pending`. Keep closed items. |
+| `docs/plan.md` | Prioritized work tied to outcomes. Give each item a stable ID, dependency, role, next action and completion test. The row order is the priority. |
 
 Apply a client configuration change only when explicitly authorized for the exact tool and scope. No installation, persistent connection, permission grant or external write is implied by onboarding.

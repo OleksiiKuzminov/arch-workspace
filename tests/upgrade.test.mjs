@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { upgrade } from '../tools/upgrade.mjs';
 
 function git(dir,...args) {
@@ -198,4 +198,22 @@ test('preserves local registry and custom ignore entries',t=>{
     JSON.parse(fs.readFileSync(path.join(opts.project,'.workspace-base.json'),'utf8')).version,
     '1.1.0'
   );
+});
+
+test('the command prints a readable preview, and JSON on request',t=>{
+  const opts = fixture(t);
+  const run = (...args)=>spawnSync(process.execPath,[path.resolve('tools/upgrade.mjs'),'--repo',opts.repo,'--from',opts.from,'--to',opts.to,...args],
+    {cwd:opts.project,encoding:'utf8'});
+  const preview = run();
+  assert.equal(preview.status,0,preview.stderr);
+  assert.match(preview.stdout,/Preview only.*nothing was changed/s);
+  assert.match(preview.stdout,/change {2}tools\/example\.mjs/);
+  assert.match(preview.stdout,/--apply/);
+  assert.equal(JSON.parse(run('--json').stdout).to,opts.to);
+  put(opts.project,'tools/example.mjs','mine');
+  commit(opts.project);
+  const blocked = run();
+  assert.equal(blocked.status,2);
+  assert.match(blocked.stdout,/conflict {2}tools\/example\.mjs/);
+  assert.match(blocked.stdout,/Nothing can be applied until/);
 });

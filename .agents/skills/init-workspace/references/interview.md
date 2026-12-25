@@ -16,7 +16,7 @@ Start with a short summary of what is already known and where it came from. Ask 
 
 ## Handling answers
 
-- **Unknown** keeps the value null or the list empty. Add a blocking question to the register and retain the topic in `onboarding.pending`.
+- **Unknown** keeps the value null or the list empty and the topic in `onboarding.pending`. Add a question to the register only when it blocks a decision or a work item.
 - **Skip** moves the topic from pending to `onboarding.skipped`. Do not ask again unless the user reopens it.
 - **Discover automatically** uses approved sources in scope, starting locally. Report the evidence and confidence. Ask about ambiguity or material conflicts. Discovery grants no new access.
 - **Confirmed** records the answer in its designated location, including a source or reporting role and date. Remove a topic from pending only after the group is resolved. Preserve the difference between confirmed facts and recommendations.

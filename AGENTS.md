@@ -26,7 +26,32 @@ For a new project, a context update or a setup check, use [init-workspace](.agen
 - `tools/` — lint and catalog validation
 - `.agents/skills/` — canonical shared skills for Claude Code (linked via `.claude/skills/`), Codex, Antigravity, and Grok Build
 
+## Skills by task
+
+When a request matches a row, read `.agents/skills/<name>/SKILL.md` and follow it, even if the user does not name the skill.
+
+| The user wants to | Skill |
+| --- | --- |
+| Start or resume a project, or check its setup | `init-workspace` |
+| Collect requirements and acceptance criteria | `requirements-analysis` |
+| Describe how work is done now or should be done | `workflow-doc` |
+| Describe a system or service | `system-card` |
+| Describe how systems exchange data | `integration-spec` |
+| Investigate an uncertainty or compare options | `spike-research` |
+| Propose a design | `rfc-writer` |
+| Review a design before a decision | `architecture-review` |
+| Record a decision | `adr-writer` |
+| Describe a task that could be automated | `catalog-entry` |
+| Judge whether a task is ready to automate | `automation-readiness` |
+| See what a change affects | `impact-analysis` |
+| Review documents before merging | `docs-review` |
+| Find what is outdated, broken or missing | `workspace-health` |
+| Update facts from approved sources | `knowledge-sync` |
+| Move a project to a newer starter version | `workspace-upgrade` |
+
 ## Conventions
+
+- Record each fact in one place and link to it. The table in `init-workspace` says where.
 
 - One document per workflow, system, integration, capability, or decision. Link; do not copy.
 - Start from `templates/`. Keep front matter: `id`, `owner`, `status`, `last-reviewed`.
@@ -34,7 +59,6 @@ For a new project, a context update or a setup check, use [init-workspace](.agen
 - Diagrams as Mermaid (`.mmd` or fenced `mermaid` blocks) next to the doc.
 - Mark unknowns as `Open question:` instead of guessing.
 - Separate facts (observed or told by an owner) from proposals.
-- Use the matching skill in `.agents/skills/` for workflows, system cards, integrations, ADRs, catalog entries, and docs review.
 
 ## Hard rules
 

@@ -7,7 +7,7 @@ last-reviewed: {{date}}
 
 # Initial work plan
 
-Order by priority. Use the same IDs in workspace.yaml.
+Order by priority. Give each item a stable ID.
 
 | ID | Outcome | Owner role | Depends on | Next action | Done when |
 | --- | --- | --- | --- | --- | --- |
