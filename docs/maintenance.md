@@ -13,7 +13,8 @@ Run `npm run health` after installing dependencies. Open `reports/health.md`, `r
 
 | Command | Scope |
 | --- | --- |
-| `npm run check` | Health plus regression tests |
+| `npm run check` | Documents, workspace, catalog and health. Leaves out the starter's own tests. |
+| `npm test` | Regression tests for the starter's tools. Run after changing or upgrading them. |
 | `npm run check:references` | Typed relationships and stale indexes. Use `npm run lint-docs` for file links. |
 | `npm run check:freshness` | Due, missing or future dates. Defaults to 90 days. |
 | `npm run check:orphans` | Isolated architecture records, excluding navigation and generated tables |

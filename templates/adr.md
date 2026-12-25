@@ -5,6 +5,11 @@ status: proposed
 last-reviewed: YYYY-MM-DD
 date: YYYY-MM-DD
 deciders: []
+requirement_refs: []
+system_refs: []
+spike_refs: []
+design_refs: []
+review_refs: []
 ---
 
 # ADR-NNNN: <short decision title>

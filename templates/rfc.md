@@ -3,6 +3,13 @@ id: <rfc-id>
 owner: unassigned
 status: draft
 last-reviewed: YYYY-MM-DD
+requirement_refs: []
+spike_refs: []
+workflow_refs: []
+system_refs: []
+integration_refs: []
+capability_refs: []
+decision_refs: []
 ---
 
 # RFC: <title>

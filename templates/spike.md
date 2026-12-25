@@ -3,6 +3,9 @@ id: <spike-id>
 owner: unassigned
 status: draft
 last-reviewed: YYYY-MM-DD
+requirement_refs: []
+system_refs: []
+integration_refs: []
 ---
 
 # <Question to resolve>

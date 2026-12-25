@@ -27,4 +27,4 @@ On a clean upgrade branch, review the candidate diff and dependency changes firs
 
 Exit 2 reports conflicts, including local customizations and proposed deletions. The helper applies none of the plan in that case. Resolve manually on a branch by comparing all three versions. Keep local additions. If a reconciliation must be completed manually, record the new reviewed commit and manifest version in the baseline file only after review and tests. Exit 1 indicates an invalid invocation or failed check.
 
-After reviewing new code, use `npm ci --ignore-scripts`, `npm run fix`, `npm run workspace:doctor` and `npm run check`. Inspect the final diff with owners, especially workflow permissions and schema migrations. Open a PR for review. Roll back by reverting the upgrade commit including its baseline record.
+After reviewing new code, use `npm ci --ignore-scripts`, `npm run fix`, `npm run workspace:doctor`, `npm run check` and `npm test`. Inspect the final diff with owners, especially workflow permissions and schema migrations. Open a PR for review. Roll back by reverting the upgrade commit including its baseline record.

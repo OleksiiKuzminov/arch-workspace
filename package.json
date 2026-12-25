@@ -6,7 +6,7 @@
   "scripts": {
     "lint-docs": "node tools/lint-docs.mjs",
     "validate-catalog": "node tools/validate-catalog.mjs",
-    "check": "npm run health && npm test",
+    "check": "npm run health",
     "indexes": "node tools/validate-catalog.mjs --write",
     "test": "node --test tests/*.test.mjs",
     "workspace:init": "node tools/workspace.mjs init",

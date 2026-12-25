@@ -301,6 +301,22 @@ test('keeps .claude/skills synchronized with .agents/skills and validates CLAUDE
   assert.deepEqual(fs.readdirSync(outside), []);
 });
 
+test('secret scan accepts ordinary hyphenated names', t => {
+  const { put, run, ok } = sandbox(t);
+  put('notes.md', '# Notes\n\nrisk-assessment-for-payments\ntask-decomposition-strategy\ndisk-encryption-at-rest\n');
+  ok(run('lint-docs'));
+});
+
+test('secret scan still finds sk- keys wherever a key can start', t => {
+  const { put, run } = sandbox(t);
+  const key = ['sk', 'proj-SyntheticProbeOnly01'].join('-');
+  put('notes.md', ['# Notes', key, 'KEY=' + key, '"' + key + '"', 'openai_' + key, 'key:' + key].join('\n') + '\n');
+  const result = run('lint-docs');
+  assert.equal(result.status, 1);
+  assert.match(result.log, /notes\.md: possible secret, redacted, lines 2, 3, 4, 5, 6/);
+  assert.equal(result.log.includes(key), false);
+});
+
 test('rejects invalid standalone and fenced Mermaid', t => {
   const { put, run } = sandbox(t);
   put('invalid.md','~~~mermaid\nnot a diagram\n~~~\n');

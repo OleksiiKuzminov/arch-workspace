@@ -3,6 +3,9 @@ id: <review-id>
 owner: unassigned
 status: draft
 last-reviewed: YYYY-MM-DD
+design_refs: []
+requirement_refs: []
+decision_refs: []
 ---
 
 # <Review subject and revision>

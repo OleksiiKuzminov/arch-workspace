@@ -7,4 +7,4 @@ All records, roles, observations and revisions here are synthetic. No external s
 3. Compare the [capability](catalog/check-release.yaml) with the [gap analysis](docs/workflows/release-check/gap-analysis.md).
 4. Read the [spike](architecture/spikes/replay.md), [proposal](architecture/design/pilot.md), [review](architecture/reviews/pilot.md) and [proposed decision](architecture/adrs/0001-advisory.md).
 
-At repository root run `npm run check`. The example is validated separately and supplies the baseline for regression tests.
+At repository root run `npm run check`. The example is validated separately and supplies the baseline for the starter's regression tests (`npm test`).

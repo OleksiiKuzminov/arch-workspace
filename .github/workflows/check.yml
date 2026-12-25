@@ -28,6 +28,10 @@ jobs:
         env:
           HEALTH_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.event.merge_group.base_sha }}
         run: npm run check
+      - name: Test the starter tools
+        # An initialized project copy checks its own records only.
+        if: hashFiles('workspace.yaml') == ''
+        run: npm test
       - name: Publish health summary
         if: always()
         run: |
