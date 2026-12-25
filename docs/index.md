@@ -26,4 +26,4 @@ Start with the [project context](context.md). Track [requirements](requirements/
 
 ## Wiki or tracker source
 
-Open question: Which approved sources are authoritative for this project? Link them here. Do not paste internal source documents into this starter.
+Open question: Which approved sources are authoritative for this project? Link them here. Do not paste internal source documents into this workspace.

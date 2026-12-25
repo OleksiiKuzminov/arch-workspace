@@ -54,6 +54,9 @@ export function render(report) {
   return lines.join('\n')+'\n';
 }
 
+const levels = ['error','warning','info'];
+const failure = 'Check failed. Fix the errors above and run it again.';
+
 function comparison() {
   const sha = process.env.HEALTH_BASE;
   if (!sha || /^0+$/.test(sha)) return [];
@@ -66,9 +69,9 @@ export async function run(mode = 'health') {
   if (mode === 'health') clearReports('health.md', 'health.json', 'dependencies.mmd');
   else if (mode === 'graph') clearReports('dependencies.mmd');
   const today = new Date().toISOString().slice(0,10);
-  const checks = {}, findings = [], impact = [];
+  const checks = {}, findings = [], impact = [], printed = new Set();
   if (mode === 'health') {
-    checks['lint-docs'] = (await lintDocs()) ? 'passed' : 'failed';
+    checks['lint-docs'] = (await lintDocs({ records: false })) ? 'passed' : 'failed';
     try {
       runWorkspace('validate');
       checks.workspace = 'passed';
@@ -76,12 +79,13 @@ export async function run(mode = 'health') {
       console.error(error.message);
       checks.workspace = 'failed';
     }
-    checks['validate-catalog'] = validateCatalog() ? 'passed' : 'failed';
+    checks['validate-catalog'] = validateCatalog({ log: line => { printed.add(line); console.error(line); } }) ? 'passed' : 'failed';
     if (checks['lint-docs'] === 'failed') {
       // Do not publish document content when a secret or invalid markup was detected.
       const redacted = {today, status: 'failed', checks, findings: [], impact: []};
       storeReport('health.md', '# Workspace health\n\nDocument validation failed. Inspect the redacted check log before publishing results.\n');
       storeReport('health.json', JSON.stringify(redacted, null, 2) + '\n');
+      console.error(failure);
       process.exitCode = 1;
       return;
     }
@@ -94,16 +98,28 @@ export async function run(mode = 'health') {
     for (const key of affected(p.edges,seeds)) impact.push(file(p.nodes.get(key)));
     findings.push(...p.findings.filter(f => mode === 'health' || mode === f.category));
   }
+  findings.sort((a,b) => levels.indexOf(a.severity) - levels.indexOf(b.severity));
   const failed = findings.some(f=>f.severity==='error') || Object.values(checks).includes('failed');
   const report = {today, status: failed ? 'failed' : 'passed', checks, findings, impact: [...new Set(impact)]};
   if (mode === 'graph' || mode === 'health') storeReport('dependencies.mmd',graph(projects));
   if (mode === 'health') {
     storeReport('health.md',render(report));
     storeReport('health.json',JSON.stringify(report,null,2)+'\n');
-    console.log('See reports/health.md, health.json and dependencies.mmd');
   }
-  for (const f of findings) console.log([f.severity,f.category,safe(f.file),safe(f.message)].join(' | '));
-  if (failed) process.exitCode = 1;
+  for (const f of findings) {
+    // The record checks above have already printed these.
+    if (!printed.has(f.file + ': ' + f.message)) console.log([f.severity,f.category,safe(f.file),safe(f.message)].join(' | '));
+  }
+  const count = (level,name) => {
+    const n = findings.filter(f => f.severity === level).length;
+    return n + ' ' + name + (n === 1 ? '' : 's');
+  };
+  if (failed) {
+    console.error(failure);
+    process.exitCode = 1;
+  } else if (mode === 'health') {
+    console.log('Check passed. ' + count('warning','warning') + ', ' + count('info','note') + '. Details: reports/health.md');
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

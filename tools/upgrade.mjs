@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 // Only framework files may participate. The README, personal settings and project records never do.
 export const managed = /^(?:(?:tools|templates|tests|examples\/release-review|\.agents\/skills|\.claude\/skills|\.github\/(?:workflows|maintenance))\/.+|\.github\/pull_request_template\.md|\.gitignore|AGENTS\.md|CLAUDE\.md|LICENSE|package(?:-lock)?\.json|starter\.json|workspace\.schema\.json|catalog\/(?:schema\.json|README\.md)|docs\/glossary\.md|docs\/systems\/README\.md|architecture\/(?:README\.md|diagrams\/README\.md))$/;
 const pin = /^[a-f0-9]{40}$/;
+const release = /^v\d+\.\d+\.\d+$/;
 const lock = '.workspace-base.json';
 const stat = file=>fs.lstatSync(file,{throwIfNoEntry:false});
 
@@ -59,7 +60,8 @@ function inventory(dir,ref) {
     if (!['100644','100755'].includes(mode)) {
       throw Error('Unsupported path or file type in managed starter files');
     }
-    result.set(name,mode+':'+oid);
+    // Git on Windows drops the executable bit. That is not a local change.
+    result.set(name,'file:'+oid);
   }
   if (skillLinks.length) {
     const targets = readBlobs(dir, skillLinks.map(l => l.oid));
@@ -106,11 +108,19 @@ function ignoreSatisfied(source, from, to, targetFile, hasBefore, hasAfter) {
 }
 
 export function upgrade({project,repo,from,to,apply=false}) {
-  if (!repo || !to || !pin.test(to)) throw Error('Supply --repo and a full --to commit SHA');
+  if (!repo || !to || !(pin.test(to) || release.test(to))) {
+    throw Error('Supply the starter folder and a release tag or full commit SHA: --repo ../arch-workspace --to v2.1.0');
+  }
   let omitted;
-  const target = fs.realpathSync(project);
-  const source = fs.realpathSync(repo);
-  if (git(target,['rev-parse','--show-toplevel']).toString().trim() !== target) throw Error('Run from the project root');
+  const target = fs.realpathSync.native(project);
+  const source = fs.realpathSync.native(repo);
+  const tag = release.test(to) && to;
+  if (tag) {
+    try { to = git(source,['rev-parse','--verify','--quiet','refs/tags/'+tag+'^{commit}']).toString().trim(); }
+    catch { throw Error('No release ' + tag + ' in ' + source + '. Run git fetch --tags there first'); }
+  }
+  // Git prints forward slashes on Windows. Compare resolved paths.
+  if (fs.realpathSync.native(git(target,['rev-parse','--show-toplevel']).toString().trim()) !== target) throw Error('Run from the project root');
   const record = path.join(target,lock);
   if (stat(record)) {
     if (!stat(record).isFile()) throw Error('Expected regular baseline file');
@@ -134,6 +144,7 @@ export function upgrade({project,repo,from,to,apply=false}) {
   const before = inventory(source,from), after = inventory(source,to), current = inventory(target,'HEAD');
   const version = manifest(source,to,after);
   if (!version) throw Error('Target requires starter.json');
+  if (tag && tag !== 'v' + version) throw Error('Tag ' + tag + ' points to version ' + version + '. Check the release with its owner');
   const plan = {from,to,previous:manifest(source,from,before) || 'legacy',version,
     changes:[],conflicts:[],alreadyCurrent:[],createEmptyRegistry:!stat(path.join(target,'sources.yaml')),applied:false};
   for (const file of new Set([...before.keys(),...after.keys()])) {

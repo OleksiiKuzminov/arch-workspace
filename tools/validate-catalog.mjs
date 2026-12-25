@@ -86,7 +86,13 @@ function planClaudeSkills(write, onError) {
   return actions;
 }
 
-export function validateCatalog({ write = false } = {}) {
+// Git on Windows often checks links out as plain text files. A new project starts with working ones.
+export function linkSkills() {
+  const actions = planClaudeSkills(true, (file, message) => { throw Error(file + ': ' + message); });
+  for (const act of actions) act();
+}
+
+export function validateCatalog({ write = false, log = line => console.error(line) } = {}) {
   const ajv = new Ajv({ allErrors: true, strict: true });
   ajv.addFormat('date', validDate);
   const validate = ajv.compile(JSON.parse(read('catalog/schema.json')));
@@ -94,13 +100,13 @@ export function validateCatalog({ write = false } = {}) {
   let failed = false;
   const skillActions = planClaudeSkills(write, (file, message) => {
     failed = true;
-    console.error(file + ': ' + message);
+    log(file + ': ' + message);
   });
 
   for (const root of roots()) {
     function report(file, message) {
       failed = true;
-      console.error(path.join(root, file) + ': ' + message);
+      log(path.join(root, file).replaceAll('\\', '/') + ': ' + message);
     }
     const { docs, refs, sync, local, absolute } = project(root, report, write, pendingWrites);
     const entries = [];
@@ -153,7 +159,7 @@ export function validateCatalog({ write = false } = {}) {
       entries.push(data);
     }
     if (!invalid) sync('catalog/catalog.yaml', catalogIndex(entries));
-    console.log(root + ' — ' + docs.size + ' documents, ' + entries.length + ' capabilities');
+    console.log(root.replaceAll('\\', '/') + ' — ' + docs.size + ' documents, ' + entries.length + ' capabilities');
   }
   if (!failed && write) {
     for (const [file, content] of pendingWrites) fs.writeFileSync(file, content);

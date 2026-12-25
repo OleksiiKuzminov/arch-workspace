@@ -5,11 +5,17 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { stringify } from 'yaml';
+import { linkSkills } from './validate-catalog.mjs';
 import { runWorkspace } from './workspace.mjs';
 
 // Left out of a project. Upgrades read this list from the baseline record and skip the same paths.
 export const omitted = ['README.md', 'examples/', 'tests/'];
 const readme = '.agents/skills/init-workspace/assets/README.md.in';
+const usage = `Create a clean project from this starter: npm run workspace:create -- <folder> [--name "<project name>"]
+
+  npm run workspace:create -- ../my-project --name "My project"
+
+The folder must be new or empty and outside the starter.`;
 const stat = file => fs.lstatSync(file, { throwIfNoEntry: false });
 
 function git(root, args, { index, input } = {}) {
@@ -20,12 +26,17 @@ function git(root, args, { index, input } = {}) {
 }
 
 function starterCommit(root) {
-  if (['workspace.yaml', '.workspace-base.json'].some(file => stat(path.join(root, file)))) {
-    throw Error('Run this from the starter, not from a project copy');
+  const mark = ['.workspace-base.json', 'workspace.yaml'].find(file => stat(path.join(root, file)));
+  if (mark) {
+    throw Error('Run this from the starter, not from a project copy. This folder contains ' + mark +
+      (mark === 'workspace.yaml' ? '.\nIf this is the starter and workspace:init was run here by mistake, remove the files it created. git status lists them.' : '.'));
   }
   let top;
   try { top = git(root, ['rev-parse', '--show-toplevel']).trim(); } catch { /* Not a checkout. */ }
-  if (!top || fs.realpathSync.native(top) !== root) throw Error('Run this from a Git checkout of the starter');
+  if (!top || fs.realpathSync.native(top) !== root) {
+    throw Error('This folder is not a Git checkout of the starter, so its exact version is unknown.\n' +
+      'A ZIP download does not work here. Get the starter with git clone and run the command there.');
+  }
   if (git(root, ['status', '--porcelain', '--untracked-files=no'])) {
     throw Error('The starter has uncommitted changes. Commit or stash them, so the project records an exact version');
   }
@@ -44,7 +55,11 @@ function emptyTarget(root, folder) {
   }
   const entry = stat(target);
   if (entry && !entry.isDirectory()) throw Error('Target exists and is not a folder: ' + target);
-  if (entry && fs.readdirSync(target).some(name => name !== '.git')) throw Error('Target folder is not empty: ' + target);
+  const found = entry ? fs.readdirSync(target).filter(name => name !== '.git') : [];
+  if (found.length) {
+    throw Error('Target folder is not empty: ' + target + '\nIt contains ' + found.slice(0, 3).join(', ') + (found.length > 3 ? ' and more' : '') +
+      '. Choose a new folder, or a repository created without a README, license or other files.');
+  }
   return { target, existed: Boolean(entry) };
 }
 
@@ -69,6 +84,7 @@ export function create({ root, folder, name, today = new Date().toISOString().sl
     const title = name?.trim() || path.basename(target);
     fs.writeFileSync(inTarget('README.md'), fs.readFileSync(inTarget(readme), 'utf8').replace('{{name}}', () => title), { flag: 'wx' });
     process.chdir(target);
+    linkSkills();
     runWorkspace('init');
     if (name) {
       edit('workspace.yaml', text => text.replace('  name: null', () => '  name: ' + stringify(title, { lineWidth: 0 }).trim()));
@@ -96,7 +112,13 @@ export function create({ root, folder, name, today = new Date().toISOString().sl
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const { values, positionals } = parseArgs({ allowPositionals: true, options: { name: { type: 'string' } } });
+    const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+      name: { type: 'string' }, help: { type: 'boolean', short: 'h' }
+    } });
+    if (values.help) {
+      console.log(usage);
+      process.exit();
+    }
     if (positionals.length > 1) throw Error('Supply one target folder. Quote a path that contains spaces');
     // npm runs scripts from the package root. Resolve a relative target from where the command was typed.
     if (process.env.npm_lifecycle_event === 'workspace:create' && process.env.INIT_CWD) process.chdir(process.env.INIT_CWD);
@@ -107,10 +129,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!made.onMain) {
       console.log('This commit is not on the starter\'s main branch. Later upgrades need a target that descends from it.');
     }
-    console.log('\nNext, in the project folder:');
-    if (!made.git) console.log('  git init');
-    console.log('  npm ci --ignore-scripts\n  npm run check\n  git add -A && git commit -m "Create project workspace"');
-    console.log('Then ask your agent to use init-workspace.');
+    const typed = positionals[0];
+    console.log('\nNext steps:');
+    console.log('  cd ' + (/[^\p{L}\p{N}_.\/\\:-]/u.test(typed) ? '"' + typed + '"' : typed));
+    if (!made.git) console.log('  git init -b main');
+    console.log('  npm ci --ignore-scripts\n  npm run check\n  git add -A\n  git commit -m "Create project workspace"');
+    console.log('\nThen open the project folder in your AI agent and say:\n  Use init-workspace to interview me about this project.');
   } catch (error) {
     console.error(error.stderr?.length ? 'Could not read or export the starter commit. ' + error.stderr.trim() : error.message);
     process.exitCode = 1;

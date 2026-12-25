@@ -19,9 +19,13 @@ function compileValidator() {
 function config(file, validate) {
   let data;
   try { data = parse(read(file), { maxAliasCount: 0 }); }
-  catch { throw Error(file + ' cannot be read as plain YAML'); }
+  catch (error) {
+    const line = error.linePos?.[0]?.line;
+    throw Error(file + ' cannot be read as plain YAML' + (line ? ', line ' + line : ''));
+  }
   if (!validate(data)) {
-    const issues = validate.errors.map(e => (e.instancePath || '/') + ' ' + e.message);
+    const issues = validate.errors.map(e => (e.instancePath || '/') + ' ' + e.message +
+      (e.params.additionalProperty ? ': ' + e.params.additionalProperty : ''));
     throw Error(file + ' failed validation\n' + issues.join('\n'));
   }
   const {pending, skipped} = data.onboarding;

@@ -2,18 +2,32 @@
 
 Generic starter for AI Solution Architect work on any project. It gives Claude Code, Codex, Antigravity, and Grok Build a shared instruction file, shared skills, documentation folders, and templates. It does not contain a real project's workflows, systems, or internal details.
 
-To start a project, [create a clean copy](#create-a-project). To see what a finished set of records looks like, read the [fictional release review](examples/release-review/README.md). It connects a requirement to a manual workflow, an integration, a capability, an investigation and a proposed decision.
+To see what a finished set of records looks like, read the [fictional release review](examples/release-review/README.md). It connects a requirement to a manual workflow, an integration, a capability, an investigation and a proposed decision.
 
 ## Create a project
 
-From a clean checkout of this starter:
+You need [Git](https://git-scm.com), a current release of [Node.js](https://nodejs.org) 22, 24 or newer, and an AI coding agent. No programming is involved.
 
-```bash
-npm ci --ignore-scripts
-npm run workspace:create -- ../my-project --name "My project"
-```
+1. Get the starter. Copy this repository's address from the **Code** button on GitHub and use it in the first command. A ZIP download does not work, because it has no version to record.
 
-The command writes the committed starter files to a new or empty folder, together with the project files that onboarding fills in. It leaves out the starter's tests, the fictional example and this README, and gives the project a README of its own. The starter commit and version go into `.workspace-base.json`, so later [upgrades](.agents/skills/workspace-upgrade/references/upgrades.md) know where the project began. Nothing is installed, committed or pushed. The command prints those next steps.
+   ```bash
+   git clone <repository address> arch-workspace
+   cd arch-workspace
+   npm ci --ignore-scripts
+   ```
+
+2. Create the project next to it.
+
+   ```bash
+   npm run workspace:create -- ../my-project --name "My project"
+   ```
+
+3. Run the next steps that the command prints. They install the project's tools, check it and save the first version in Git.
+4. Open the project folder in your agent and say: “Use init-workspace to interview me about this project.”
+
+You need the starter folder again only to create another project or to [upgrade](.agents/skills/workspace-upgrade/references/upgrades.md) one.
+
+The command copies the committed starter files to a new or empty folder and adds the project files that onboarding fills in. It leaves out the starter's tests, the fictional example and this README, and gives the project a README of its own. The starter commit and version go into `.workspace-base.json`, so later upgrades know where the project began. Nothing is installed, committed or pushed for you.
 
 ## What lives where
 
@@ -50,7 +64,7 @@ No servers are enabled. Add a wiki, tracker, or other server later, and keep tok
 
 ## Guided onboarding
 
-In the project folder, install the locked dependencies with `npm ci --ignore-scripts`. Ask your agent to use [init-workspace](.agents/skills/init-workspace/SKILL.md). If discovery is unavailable, point the agent to that file directly.
+Work in the project folder, not in this starter. Ask your agent to use [init-workspace](.agents/skills/init-workspace/SKILL.md). If discovery is unavailable, point the agent to that file directly.
 
 | Mode | Prompt |
 | --- | --- |
@@ -105,13 +119,13 @@ Merging to main is not a release. To publish one:
 
 ```bash
 git switch main && git pull --ff-only
-git tag -a v2.0.0 -m "Starter 2.0.0"
-git push origin v2.0.0
+git tag -a v2.1.0 -m "Starter 2.1.0"
+git push origin v2.1.0
 ```
 
 ## Checks
 
-Use Node.js 24 to match CI. Install the locked dependencies including development tools.
+CI uses Node.js 24. Install the locked dependencies including development tools.
 
 ```bash
 npm ci --ignore-scripts
