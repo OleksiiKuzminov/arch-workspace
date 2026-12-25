@@ -8,7 +8,7 @@ A folder with `workspace.yaml` is a project. Without it, this is the reusable st
 
 ## Project onboarding
 
-For a new project, a context update or a health check, use [init-workspace](.agents/skills/init-workspace/SKILL.md). When present, read `PROJECT.md` and `workspace.yaml` before project work. Keep project details there and in the project docs. The shared rules still apply. Resume missing topics from the existing configuration. Doctor mode is read-only.
+For a new project, a context update or a setup check, use [init-workspace](.agents/skills/init-workspace/SKILL.md). When present, read `PROJECT.md` and `workspace.yaml` before project work. Keep project details there and in the project docs. The shared rules still apply. Resume missing topics from the existing configuration. Doctor mode is read-only.
 
 ## Map
 
@@ -22,7 +22,7 @@ For a new project, a context update or a health check, use [init-workspace](.age
 - `architecture/spikes/`, `architecture/reviews/` and `architecture/diagrams/` — analysis and shared views
 - `architecture/adrs/` — decisions in MADR format
 - `architecture/design/` — design docs, added only when a real project needs them
-- `templates/` — start every new document from a template
+- `templates/` — start every new document from a template. `npm run new -- <kind> <id>` copies it and updates the indexes
 - `tools/` — lint and catalog validation
 - `.agents/skills/` — canonical shared skills for Claude Code (linked via `.claude/skills/`), Codex, Antigravity, and Grok Build
 

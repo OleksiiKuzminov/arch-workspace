@@ -111,14 +111,15 @@ export function upgrade({project,repo,from,to,apply=false}) {
     throw Error('Supply the starter folder and a release tag or full commit SHA: --repo ../arch-workspace --to v2.1.0');
   }
   let omitted;
-  const target = fs.realpathSync(project);
-  const source = fs.realpathSync(repo);
+  const target = fs.realpathSync.native(project);
+  const source = fs.realpathSync.native(repo);
   const tag = release.test(to) && to;
   if (tag) {
     try { to = git(source,['rev-parse','--verify','--quiet','refs/tags/'+tag+'^{commit}']).toString().trim(); }
     catch { throw Error('No release ' + tag + ' in ' + source + '. Run git fetch --tags there first'); }
   }
-  if (git(target,['rev-parse','--show-toplevel']).toString().trim() !== target) throw Error('Run from the project root');
+  // Git prints forward slashes on Windows. Compare resolved paths.
+  if (fs.realpathSync.native(git(target,['rev-parse','--show-toplevel']).toString().trim()) !== target) throw Error('Run from the project root');
   const record = path.join(target,lock);
   if (stat(record)) {
     if (!stat(record).isFile()) throw Error('Expected regular baseline file');

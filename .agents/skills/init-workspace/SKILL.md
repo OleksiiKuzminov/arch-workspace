@@ -28,6 +28,7 @@ Use the repository root as the working directory. Read `AGENTS.md`, `docs/glossa
 | --- | --- |
 | `workspace.yaml` | Confirmed structured facts and interview progress. Follow `workspace.schema.json` and [the starter shape](assets/workspace.yaml). Null or empty lists mean information is still missing unless the topic was completed. |
 | `PROJECT.md` | Project-specific operating boundaries, preferred conventions and links for agents. Keep instructions consistent with `AGENTS.md`. |
+| `README.md` | The project name in the title. Update it when the name changes. |
 | `docs/context.md` | Approved scope, exclusions, constraints, outcomes and current decisions with sources. |
 | `docs/stakeholders.md` | Role responsibilities, review boundaries and decision rights. Never record personal details. |
 | `docs/sources.md` | Authoritative source IDs, approved aliases, revisions and access limitations. Match IDs in `workspace.yaml`. |

@@ -102,7 +102,7 @@ export function project(root, rawReport, write = false, pending = null) {
         report(rel, 'invalid front matter, check ' + wrong.join(', '));
         continue;
       }
-      if (docs.has(meta.id)) report(rel, 'duplicate document id ' + meta.id + ', also in ' + docs.get(meta.id).rel);
+      if (docs.has(meta.id)) report(rel, 'duplicate document id ' + meta.id + ', also in ' + docs.get(meta.id).rel + '. Give one of them a new id');
       const kind = kindOf(rel);
       const allowed = statuses[kind] || statuses.document;
       if (!allowed.includes(meta.status)) report(rel, 'use a listed status: ' + allowed.join(', '));

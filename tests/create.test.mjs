@@ -89,6 +89,14 @@ test('a downloaded ZIP and a request for help get instructions', { skip }, t => 
   assert.match(create(path.join(base, 'payments')).log, /ZIP.*git clone/s);
 });
 
+test('skill links work when Git does not create symlinks, as on Windows', { skip }, t => {
+  const { base, repo, create } = starter(t);
+  execFileSync('git', ['-C', repo, 'config', 'core.symlinks', 'false']);
+  const { status, log } = create(path.join(base, 'payments'));
+  assert.equal(status, 0, log);
+  assert.match(fs.readFileSync(path.join(base, 'payments/.claude/skills/adr-writer/SKILL.md'), 'utf8'), /name: adr-writer/);
+});
+
 test('accepts a freshly cloned empty repository as the target', { skip }, t => {
   const { base, git, create } = starter(t);
   const project = path.join(base, 'cloned');

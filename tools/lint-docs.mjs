@@ -57,8 +57,12 @@ export async function lintDocs({ records = true } = {}) {
     if (file.endsWith('.mmd')) diagrams.push([file, text]);
     if (!file.endsWith('.md')) continue;
     const body = text.replace(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/, (header) => '\n'.repeat(header.split(/\r?\n/).length - 1));
-    const conflict = text.split(/\r?\n/).findIndex(line => /^(?:<{7}|>{7}) /.test(line));
-    if (conflict !== -1) report(file, 'unresolved merge conflict, line ' + (conflict + 1));
+    const lines = text.split(/\r?\n/);
+    const conflict = lines.findIndex(line => /^(?:<{7}|>{7}) /.test(line));
+    if (conflict !== -1) {
+      const generated = lines.lastIndexOf('<!-- generated:start -->', conflict) > lines.lastIndexOf('<!-- generated:end -->', conflict);
+      report(file, 'unresolved merge conflict, line ' + (conflict + 1) + (generated ? ', run npm run indexes' : ''));
+    }
     let start = 0;
     for (const token of markdown.parse(body, {})) {
       // Table cells carry no position of their own. Use the row they are in.

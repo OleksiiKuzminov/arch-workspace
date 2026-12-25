@@ -17,8 +17,14 @@ jobs:
           - { os: ubuntu-latest, node: 20, symlinks: 'true' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    defaults:
+      run: { shell: bash }
     steps:
-      - run: git config --global core.symlinks ${{ matrix.symlinks }}
+      - run: |
+          git config --global core.symlinks ${{ matrix.symlinks }}
+          git config --global user.name Trial
+          git config --global user.email trial@example.com
+          git config --global init.defaultBranch main
       - uses: actions/checkout@v4
         with: { persist-credentials: false, fetch-depth: 0 }
       - uses: actions/setup-node@v4
@@ -27,16 +33,28 @@ jobs:
       - name: Create a project
         run: npm run workspace:create -- "../my project" --name "My project"
       - name: Use the project
-        shell: bash
         working-directory: ../my project
         run: |
           git init -q -b main
           npm ci --ignore-scripts
-          ls -la .claude/skills | head -5
-          npm run check || { echo "first check failed"; npm run indexes; npm run check; }
+          npm run check
           npm run new -- system crm
           npm run check
+          git add -A
+          git commit -qm base
+          echo "STORED LINKS:"; git ls-files -s .claude/skills | head -3
           git status --short | head -5
+      - name: Upgrade a project made from v2.0.0
+        if: always()
+        run: |
+          starter="$PWD"; target="$(git rev-parse HEAD)"
+          git worktree add -q ../old v2.0.0
+          (cd ../old && npm ci --ignore-scripts >/dev/null && npm run workspace:create -- ../older >/dev/null)
+          cd ../older && git init -q -b main && git add -A && git commit -qm base && git switch -qc upgrade
+          node "$starter/tools/upgrade.mjs" --repo "$starter" --to "$target" | tail -3
+          node "$starter/tools/upgrade.mjs" --repo "$starter" --to "$target" --apply | tail -3
+          npm ci --ignore-scripts >/dev/null && npm run check
+          git add -A && git status --short | head -30
       - name: Check the starter
         if: always()
         run: npm run check

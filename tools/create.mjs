@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { stringify } from 'yaml';
+import { linkSkills } from './validate-catalog.mjs';
 import { runWorkspace } from './workspace.mjs';
 
 // Left out of a project. Upgrades read this list from the baseline record and skip the same paths.
@@ -83,6 +84,7 @@ export function create({ root, folder, name, today = new Date().toISOString().sl
     const title = name?.trim() || path.basename(target);
     fs.writeFileSync(inTarget('README.md'), fs.readFileSync(inTarget(readme), 'utf8').replace('{{name}}', () => title), { flag: 'wx' });
     process.chdir(target);
+    linkSkills();
     runWorkspace('init');
     if (name) {
       edit('workspace.yaml', text => text.replace('  name: null', () => '  name: ' + stringify(title, { lineWidth: 0 }).trim()));

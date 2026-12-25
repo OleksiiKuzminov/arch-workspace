@@ -86,6 +86,12 @@ function planClaudeSkills(write, onError) {
   return actions;
 }
 
+// Git on Windows often checks links out as plain text files. A new project starts with working ones.
+export function linkSkills() {
+  const actions = planClaudeSkills(true, (file, message) => { throw Error(file + ': ' + message); });
+  for (const act of actions) act();
+}
+
 export function validateCatalog({ write = false, log = line => console.error(line) } = {}) {
   const ajv = new Ajv({ allErrors: true, strict: true });
   ajv.addFormat('date', validDate);

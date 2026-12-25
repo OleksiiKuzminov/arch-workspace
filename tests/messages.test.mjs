@@ -50,7 +50,7 @@ test('record errors name the field, the ID or the other file', t => {
   put('docs/notes.md', page('notes').replace('owner: Architect\n', '').replace('2026-12-25', '25.12.2026'));
   assert.match(check(), /docs\/notes\.md: invalid front matter, check owner, last-reviewed \(YYYY-MM-DD\)/);
   put('docs/notes.md', page('context'));
-  assert.match(check(), /docs\/notes\.md: duplicate document id context, also in docs\/context\.md/);
+  assert.match(check(), /docs\/notes\.md: duplicate document id context, also in docs\/context\.md\. Give one of them a new id/);
   put('docs/notes.md', page('notes').replace('---\n#', 'system_refs: [erp]\n---\n#'));
   assert.match(check(), /docs\/notes\.md: unresolved system_refs erp/);
   edit('docs/notes.md', () => page('notes', '\n| A |\n| --- |\n| [x](nope.md) |\n'));
@@ -58,11 +58,16 @@ test('record errors name the field, the ID or the other file', t => {
 });
 
 test('unresolved merge conflicts are reported', t => {
-  const { script, put } = workspace(t);
+  const { script, put, edit } = workspace(t);
   put('docs/notes.md', page('notes', '\n<<<<<<< HEAD\nOne\n=======\nTwo\n>>>>>>> other\n'));
   const { status, log } = script('lint-docs');
   assert.equal(status, 1);
-  assert.match(log, /docs\/notes\.md: unresolved merge conflict, line 9/);
+  assert.match(log, /docs\/notes\.md: unresolved merge conflict, line 9$/m);
+  // Two people who add records change the same generated table. Regenerating it resolves that conflict.
+  edit('docs/systems/catalog.md', text => text.replace('<!-- generated:start -->\n', '<!-- generated:start -->\n<<<<<<< HEAD\n=======\n>>>>>>> other\n'));
+  assert.match(script('lint-docs').log, /docs\/systems\/catalog\.md: unresolved merge conflict, line \d+, run npm run indexes/);
+  assert.equal(script('indexes').status, 0);
+  assert.doesNotMatch(script('lint-docs').log, /catalog\.md/);
 });
 
 test('settings errors point to the line or the key', t => {
