@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import { JSDOM } from 'jsdom';
-import { files, project, read, roots } from './project.mjs';
+import { files, ignored, project, read, roots } from './project.mjs';
 
 const markdown = new MarkdownIt();
 const secret = /BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY|(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{6,}|\bglpat-[\w-]{16,}|\bnpm_[A-Za-z0-9]{20,}|\b(?:Account|SharedAccess)Key=[A-Za-z0-9+/]{40,}|(?:(?<![A-Za-z0-9])sk-|xox[baprs]-)[\w-]{16,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b|\bAIza[0-9A-Za-z_-]{35}\b|https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\/[A-Za-z0-9]+|\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis(?:s)?|amqps?):\/\/[^:\s/@]+:[^@\s/]+@|\b[a-z][a-z\d+.-]{0,20}:\/\/[^:\s/@]+:(?![<${[%*])[^@\s/?#"'`<>|,;)]+@/;
@@ -29,6 +29,10 @@ function binary(file) {
     const start = Buffer.alloc(8000);
     return start.subarray(0, fs.readSync(fd, start)).includes(0);
   } finally { fs.closeSync(fd); }
+}
+
+function secretLines(text) {
+  return text.split(/\r?\n/).flatMap((line, i) => hasSecret(line) ? [i + 1] : []);
 }
 
 function anchorsOf(file, cache) {
@@ -72,7 +76,7 @@ export async function lintDocs({ records = true } = {}) {
   for (const file of files('.')) {
     if (binary(file)) continue;
     const text = read(file);
-    const hits = text.split(/\r?\n/).flatMap((line, i) => hasSecret(line) ? [i + 1] : []);
+    const hits = secretLines(text);
     if (hits.length) {
       report(file, 'possible secret, redacted, lines ' + hits.join(', '));
       continue;
@@ -116,6 +120,13 @@ export async function lintDocs({ records = true } = {}) {
         }
       }
     }
+  }
+
+  // An ignored file such as .env may hold a token on purpose. Mention it without failing.
+  for (const file of ignored('.')) {
+    if (!fs.lstatSync(file).isFile() || binary(file)) continue;
+    const hits = secretLines(read(file));
+    if (hits.length) console.log(file.replaceAll('\\', '/') + ': note, possible secret on lines ' + hits.join(', ') + '. Git ignores this file, so the check goes on.');
   }
 
   if (!ok) return false;

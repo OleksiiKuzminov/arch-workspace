@@ -380,7 +380,7 @@ test('secret scan accepts descriptions, placeholders and references', t => {
   ok(run('lint-docs'));
 });
 
-test('checks skip what Git ignores and nothing else', t => {
+test('files that Git ignores never fail the checks, and others still do', t => {
   const { dir, put, run, ok } = sandbox(t);
   const git = (cwd, ...args) => {
     const { status, stderr } = spawnSync('git', ['-C', cwd, ...args], { encoding: 'utf8' });
@@ -396,7 +396,11 @@ test('checks skip what Git ignores and nothing else', t => {
 
   git(dir, 'init', '-q');
   put('.gitignore', 'node_modules\n.env\n/repos/\n/docs/private/\n');
-  ok(run('lint-docs'));
+  const quiet = run('lint-docs');
+  ok(quiet);
+  assert.match(quiet.log, /^\.env: note, possible secret on lines 1\. Git ignores this file/m);
+  assert.equal(quiet.log.includes(token.trim()), false);
+  assert.doesNotMatch(quiet.log, /repos|private/);
   ok(run('validate-catalog'));
 
   // Files that are committed anyway, or could be, are still read.
