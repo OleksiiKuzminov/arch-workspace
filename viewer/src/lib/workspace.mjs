@@ -9,6 +9,7 @@ import { cleanCell, parseTable, registry } from '../../../tools/knowledge.mjs';
 import { read, roots } from '../../../tools/project.mjs';
 import { capabilityHtml, capabilitySummary } from './capability.mjs';
 import { sayDate } from './date.mjs';
+import { fileLink } from './files.mjs';
 import { groupOf, kindName, KINDS, label } from './kinds.mjs';
 import { escape, figure, inline, recordLink, render } from './markdown.mjs';
 
@@ -59,7 +60,7 @@ function diagramTitle(rel, source) {
   return label(folder === 'diagrams' ? name : folder + ' ' + name);
 }
 
-export function loadProject(root, { today = new Date().toISOString().slice(0, 10), base = '/', log = changes() } = {}) {
+export function loadProject(root, { today = new Date().toISOString().slice(0, 10), base = '/', github = '', log = changes() } = {}) {
   const slug = root === '.' ? '' : root.split(path.sep).join('/') + '/';
   const home = base + slug;
   const file = rel => slug + rel;
@@ -129,7 +130,7 @@ export function loadProject(root, { today = new Date().toISOString().slice(0, 10
       } catch { return {}; }
     };
     return {
-      fileAttrs: f => `href="#" data-open="${escape(f)}"`,
+      fileAttrs: f => Object.entries(fileLink(github, f)).map(([name, value]) => `${name}="${escape(value)}"`).join(' '),
       link(href, text) {
         if (/^(https?:|mailto:)/i.test(href) || href.startsWith('#')) return { href };
         const { rel, inside, hash } = locate(href);
@@ -218,7 +219,7 @@ export function loadProject(root, { today = new Date().toISOString().slice(0, 10
   const decide = all.filter(r => r.kind === 'decision' && r.status === 'proposed').map(r => ({ id: r.id, text: r.summary, when: r.reviewed ? sayDate(String(r.reviewed), today) : '' }));
 
   return {
-    slug, name, home, today, records: Object.fromEntries(all.map(({ data, source, ...r }) => [r.id, r])),
+    slug, name, home, today, github, records: Object.fromEntries(all.map(({ data, source, ...r }) => [r.id, r])),
     feeds: { recent, due, open, decide }, health
   };
 }

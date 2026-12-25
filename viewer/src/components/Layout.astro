@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { sayDate } from '../lib/date.mjs';
 import { HEALTH, HOME_ICON, KINDS } from '../lib/kinds.mjs';
 import type { Project } from '../lib/types';
 import { Icon } from './Mark';
@@ -38,7 +39,7 @@ const bottom = nav.filter(n => ['Home', 'Decisions', 'Systems', 'Questions'].inc
             <Icon d={n.icon} /><span>{n.name}</span>{n.count !== null && <small>{n.count}</small>}
           </a>
         ))}
-        <p class="note">Read-only. Edit the files and this page follows.</p>
+        <p class="note">{project.github ? `Read-only copy from ${sayDate(project.today, project.today)}.` : 'Read-only. Edit the files and this page follows.'}</p>
       </nav>
       <main class="main" id="main"><slot /></main>
       <slot name="side" />
