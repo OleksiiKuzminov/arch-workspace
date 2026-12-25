@@ -16,3 +16,8 @@ Suggested later files, all optional:
 - `rfc.md` from [`templates/rfc.md`](../../templates/rfc.md)
 - Mermaid diagrams next to the RFC
 - ADRs for each trade-off
+
+<!-- generated:start -->
+| ID | Title | Owner | Status | Last reviewed |
+| --- | --- | --- | --- | --- |
+<!-- generated:end -->

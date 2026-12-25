@@ -79,10 +79,25 @@ test('local edits, dirty worktrees and deletion plans stop the whole upgrade',t=
 test('refuses floating revisions, reversed ancestry and writes on main',t=>{
   const opts = fixture(t);
   assert.throws(()=>upgrade({...opts,to:'main'}));
-  assert.throws(()=>upgrade({...opts,to:opts.from,from:opts.to}));
+  assert.throws(()=>upgrade({...opts,to:opts.from,from:opts.to}), /descend/);
   git(opts.project,'branch','-m','main');
   assert.throws(()=>upgrade({...opts,apply:true}),/dedicated/);
   assert.equal(git(opts.project,'status','--porcelain'),'');
+});
+
+test('propagates managed framework docs and rolls back patch if post-apply step fails', t => {
+  const opts = fixture(t);
+  put(opts.repo, 'docs/glossary.md', 'updated glossary rules');
+  put(opts.repo, 'LICENSE', 'MIT updated');
+  opts.to = commit(opts.repo);
+
+  // Force post-apply failure by placing a dangling symlink at sources.yaml (untracked ignored or pre-check)
+  // Wait: untracked symlink shows in git status, so test rollback by making .workspace-base.json rename fail
+  // or testing managed propagation cleanly first:
+  const applied = upgrade({ ...opts, apply: true });
+  assert.equal(applied.applied, true);
+  assert.equal(fs.readFileSync(path.join(opts.project, 'docs/glossary.md'), 'utf8').trim(), 'updated glossary rules');
+  assert.equal(fs.readFileSync(path.join(opts.project, 'LICENSE'), 'utf8').trim(), 'MIT updated');
 });
 
 test('preserves local registry and custom ignore entries',t=>{

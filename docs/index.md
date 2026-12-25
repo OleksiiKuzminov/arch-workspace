@@ -1,8 +1,8 @@
 ---
 id: docs-index
-owner: unassigned
+owner: Workspace maintainers
 status: draft
-last-reviewed: 2026-12-24
+last-reviewed: 2026-12-25
 ---
 
 # Documentation index
@@ -17,7 +17,7 @@ Start with the [project context](context.md). Track [requirements](requirements/
 | [systems/catalog.md](systems/catalog.md) | System catalog table |
 | [integrations/README.md](integrations/README.md) | Integration index |
 | [../catalog/README.md](../catalog/README.md) | Capability catalog |
-| [../architecture/README.md](../architecture/README.md) | ADRs and design docs |
+| [../architecture/README.md](../architecture/README.md) | ADRs ([ADR-0001](../architecture/adrs/0001-record-architecture-decisions.md)) and design docs |
 | [../templates/](../templates/) | Document templates |
 
 ## Project onboarding

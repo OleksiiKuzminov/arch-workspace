@@ -1,14 +1,8 @@
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import Ajv from 'ajv';
 import { parse } from 'yaml';
-
-process.chdir(fileURLToPath(new URL('../', import.meta.url)));
-const mode = process.argv[2];
-if (!['init', 'doctor', 'validate'].includes(mode)) {
-  console.error('Use init, doctor or validate.');
-  process.exit(1);
-}
+import { reconcileSourceRecords, registry } from './knowledge.mjs';
 
 const assets = '.agents/skills/init-workspace/assets/';
 const outputs = ['workspace.yaml', 'PROJECT.md', 'docs/stakeholders.md', 'docs/sources.md',
@@ -16,10 +10,13 @@ const outputs = ['workspace.yaml', 'PROJECT.md', 'docs/stakeholders.md', 'docs/s
 const base = ['AGENTS.md', 'docs/context.md', 'docs/open-questions.md'];
 const read = file => fs.readFileSync(file, 'utf8');
 const stat = file => fs.lstatSync(file, { throwIfNoEntry: false });
-const ajv = new Ajv({ strict: true, allErrors: true });
-const validate = ajv.compile(JSON.parse(read('workspace.schema.json')));
 
-function config(file) {
+function compileValidator() {
+  const ajv = new Ajv({ strict: true, allErrors: true });
+  return ajv.compile(JSON.parse(read('workspace.schema.json')));
+}
+
+function config(file, validate) {
   let data;
   try { data = parse(read(file), { maxAliasCount: 0 }); }
   catch { throw Error(file + ' cannot be read as plain YAML'); }
@@ -35,46 +32,24 @@ function config(file) {
   return data;
 }
 
-const cleanCell = s => (s ?? '').trim().replace(/^`([\s\S]*)`$/, '$1').trim();
-function sameRevision(raw, expected) {
-  const c = cleanCell(raw);
-  if (!c) return false;
-  if (c === expected) return true;
-  if (((c.startsWith('"') && c.endsWith('"')) || (c.startsWith("'") && c.endsWith("'"))) && c.slice(1, -1) === expected) {
-    return true;
-  }
-  return false;
-}
-
 function reconcileSources(ws) {
   const entry = stat('sources.yaml');
   if (!entry) return;
   if (!entry.isFile()) throw Error('Expected a regular file at sources.yaml');
-  let reg;
-  try { reg = parse(read('sources.yaml'), { maxAliasCount: 0 }); }
-  catch { throw Error('sources.yaml cannot be read as plain YAML'); }
-  if (!reg || typeof reg !== 'object' || !Array.isArray(reg.sources)) throw Error('sources.yaml failed validation');
-  if (!reg.sources.length) return;
-  const rows = read('docs/sources.md')
-    .split(/\r?\n/)
-    .filter(line => line.startsWith('|'))
-    .slice(2)
-    .map(row => row.split('|').slice(1, -1).map(s => s.trim()));
-  const byId = new Map(rows.map(row => [cleanCell(row[0]), row]));
-  for (const s of reg.sources) {
-    if (!s || typeof s.id !== 'string' || typeof s.revision !== 'string') throw Error('sources.yaml failed validation');
-    if (!ws.sources.some(x => x.id === s.id && x.provider.toLowerCase() === String(s.provider).toLowerCase())) {
-      throw Error('Reconcile source ID and provider with workspace.yaml for ' + s.id);
-    }
-    const row = byId.get(s.id);
-    if (!row || !sameRevision(row[3], s.revision)) {
-      throw Error('docs/sources.md must match monitored revision in sources.yaml for ' + s.id);
-    }
-  }
+  const sources = registry('.');
+  if (!sources.size) return;
+  reconcileSourceRecords({
+    sources,
+    sourceDocText: read('docs/sources.md'),
+    ws,
+    onIssue: (file, message) => { throw Error(file + ': ' + message); }
+  });
 }
 
-function run() {
-  const starter = config(assets + 'workspace.yaml');
+export function runWorkspace(mode) {
+  if (!['init', 'doctor', 'validate'].includes(mode)) throw Error('Use init, doctor or validate.');
+  const validate = compileValidator();
+  const starter = config(assets + 'workspace.yaml', validate);
   if (!stat('docs')?.isDirectory()) throw Error('Expected a local docs directory');
   for (const file of [...base, ...outputs]) {
     const entry = stat(file);
@@ -83,7 +58,7 @@ function run() {
   const missingBase = base.filter(file => !stat(file));
   if (missingBase.length) throw Error('Missing starter files: ' + missingBase.join(', '));
   const active = stat('workspace.yaml');
-  const data = active ? config('workspace.yaml') : starter;
+  const data = active ? config('workspace.yaml', validate) : starter;
   const missing = outputs.filter(file => !stat(file));
   if (mode === 'init') {
     const today = new Date().toISOString().slice(0, 10);
@@ -101,7 +76,7 @@ function run() {
   } else if (!active) {
     console.log('Starter is uninitialized. Use init-workspace in a project copy.');
     if (mode === 'doctor') console.log('Missing project files: ' + missing.join(', '));
-    return;
+    return true;
   }
   if (mode !== 'init') reconcileSources(data);
   console.log('Project configuration is valid.');
@@ -118,10 +93,14 @@ function run() {
     }
     console.log('Client configuration presence does not verify connectivity.');
   }
+  return true;
 }
 
-try { run(); }
-catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.chdir(fileURLToPath(new URL('../', import.meta.url)));
+  try { runWorkspace(process.argv[2]); }
+  catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }

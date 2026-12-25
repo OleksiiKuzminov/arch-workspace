@@ -45,6 +45,39 @@ test('reports orphan, invalid capability dependency, unanswered question and pla
   }
 });
 
+test('root starter has zero warnings or errors and flags unlinked standalone .mmd diagrams as orphans', t => {
+  const rootHealth = inspect('.', '2026-12-25');
+  assert.deepEqual(
+    rootHealth.findings.filter(f => f.severity === 'error' || f.severity === 'warning'),
+    [],
+    'clean root starter must emit zero errors or warnings'
+  );
+
+  const dir = fixture(t);
+  fs.mkdirSync(path.join(dir, 'architecture/diagrams'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'architecture/diagrams/orphan-view.mmd'), 'flowchart LR\n  A --> B\n');
+  const withOrphanDiag = inspect(dir, '2026-12-25');
+  assert.equal(
+    withOrphanDiag.findings.some(
+      f => f.category === 'orphans' && f.file.endsWith('architecture/diagrams/orphan-view.mmd')
+    ),
+    true,
+    'unlinked standalone .mmd diagram must be reported as an orphan'
+  );
+
+  // Linking the diagram from a design doc resolves the orphan warning
+  const designFile = path.join(dir, 'architecture/design/pilot.md');
+  fs.writeFileSync(designFile, fs.readFileSync(designFile, 'utf8') + '\nSee [diagram](../diagrams/orphan-view.mmd).\n');
+  const linkedDiag = inspect(dir, '2026-12-25');
+  assert.equal(
+    linkedDiag.findings.some(
+      f => f.category === 'orphans' && f.file.endsWith('architecture/diagrams/orphan-view.mmd')
+    ),
+    false,
+    'linked standalone .mmd diagram must not be reported as an orphan'
+  );
+});
+
 test('failed health checks never leave previous passing JSON or graph reports in place', t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'workspace-report-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -73,7 +106,8 @@ test('failed health checks never leave previous passing JSON or graph reports in
     'docs/requirements/README.md',
     'architecture/adrs/README.md',
     'architecture/spikes/README.md',
-    'architecture/reviews/README.md'
+    'architecture/reviews/README.md',
+    'architecture/design/README.md'
   ]) {
     put(
       file,

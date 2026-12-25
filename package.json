@@ -20,18 +20,19 @@
     "check:orphans": "node tools/report.mjs orphans",
     "check:consistency": "node tools/report.mjs consistency",
     "check:sources": "node tools/check-sources.mjs",
-    "workspace:upgrade": "node tools/upgrade.mjs"
+    "workspace:upgrade": "node tools/upgrade.mjs",
+    "new": "node tools/new.mjs"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "dependencies": {
     "ajv": "^8.20.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.3.0",
     "markdown-it": "^14.4.0",
-    "mermaid": "^11.17.2"
+    "mermaid": "^13.0.0"
   }
 }

@@ -1,9 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { roots } from './project.mjs';
 import { affected, graph, inspect, slash } from './health.mjs';
+import { lintDocs } from './lint-docs.mjs';
+import { runWorkspace } from './workspace.mjs';
+import { validateCatalog } from './validate-catalog.mjs';
 
 export function clearReports(...names) {
   const dir = 'reports';
@@ -58,19 +61,22 @@ function comparison() {
   return execFileSync('git',['diff','--name-only','--no-renames','-z',sha,'HEAD'],{encoding:'utf8'}).split('\0').filter(Boolean);
 }
 
-export function run(mode = 'health') {
+export async function run(mode = 'health') {
   process.chdir(fileURLToPath(new URL('../',import.meta.url)));
   if (mode === 'health') clearReports('health.md', 'health.json', 'dependencies.mmd');
   else if (mode === 'graph') clearReports('dependencies.mmd');
   const today = new Date().toISOString().slice(0,10);
   const checks = {}, findings = [], impact = [];
   if (mode === 'health') {
-    for (const task of ['lint-docs','workspace','validate-catalog']) {
-      const args = ['tools/'+task+'.mjs'];
-      if (task === 'workspace') args.push('validate');
-      const result = spawnSync(process.execPath,args,{stdio:'inherit'});
-      checks[task] = result.status === 0 ? 'passed' : 'failed';
+    checks['lint-docs'] = (await lintDocs()) ? 'passed' : 'failed';
+    try {
+      runWorkspace('validate');
+      checks.workspace = 'passed';
+    } catch (error) {
+      console.error(error.message);
+      checks.workspace = 'failed';
     }
+    checks['validate-catalog'] = validateCatalog() ? 'passed' : 'failed';
     if (checks['lint-docs'] === 'failed') {
       // Do not publish document content when a secret or invalid markup was detected.
       const redacted = {today, status: 'failed', checks, findings: [], impact: []};
@@ -100,4 +106,6 @@ export function run(mode = 'health') {
   if (failed) process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run(process.argv[2]);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await run(process.argv[2]);
+}

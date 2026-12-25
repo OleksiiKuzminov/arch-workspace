@@ -16,9 +16,16 @@ const fields = {
   snapshot: []
 };
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const cleanCell = s => (s ?? '').trim().replace(/^`([\s\S]*)`$/, '$1').trim();
+export const cleanCell = s => (s ?? '').trim().replace(/^`([\s\S]*)`$/, '$1').trim();
+export function parseTable(content) {
+  return content
+    .split(/\r?\n/)
+    .filter(line => line.startsWith('|'))
+    .slice(2)
+    .map(row => row.split('|').slice(1, -1).map(s => s.trim()));
+}
 
-function sameRevision(raw, expected) {
+export function sameRevision(raw, expected) {
   const c = cleanCell(raw);
   if (!c) return false;
   if (c === expected) return true;
@@ -26,6 +33,44 @@ function sameRevision(raw, expected) {
     return true;
   }
   return false;
+}
+
+export function reconcileSourceRecords({ sources, sourceDocText = null, ws = null, onIssue }) {
+  if (!sources.size) return;
+  if (sourceDocText !== null) {
+    const rows = parseTable(sourceDocText);
+    const byId = new Map();
+    for (const row of rows) {
+      const rowId = cleanCell(row[0]);
+      if (!rowId) continue;
+      if (byId.has(rowId)) {
+        onIssue('docs/sources.md', 'Duplicate source ID ' + (validKey(rowId) ? rowId : 'entry'));
+      }
+      byId.set(rowId, row);
+    }
+    for (const s of sources.values()) {
+      const row = byId.get(s.id);
+      if (!row) {
+        onIssue('docs/sources.md', 'Record monitored source ' + s.id, s.owner);
+        continue;
+      }
+      if (!sameRevision(row[3], s.revision)) {
+        onIssue('docs/sources.md', 'Reconcile revision with sources.yaml for ' + s.id, s.owner);
+      }
+      const prov = (row[2] ?? '').toLowerCase();
+      const otherProviders = Object.keys(fields).filter(k => k !== s.provider);
+      if (!prov || (otherProviders.some(k => prov.includes(k)) && !prov.includes(s.provider))) {
+        onIssue('docs/sources.md', 'Reconcile provider with sources.yaml for ' + s.id, s.owner);
+      }
+    }
+  }
+  if (ws !== null) {
+    for (const s of sources.values()) {
+      if (!Array.isArray(ws.sources) || !ws.sources.some(x => x.id === s.id && String(x.provider).toLowerCase() === s.provider)) {
+        onIssue('sources.yaml', 'Reconcile source ID and provider for ' + s.id, s.owner);
+      }
+    }
+  }
 }
 
 function citedRevisions(body, id) {
@@ -124,46 +169,17 @@ export function knowledge(p) {
     if (!edges.some(([,to])=>to===id)) note('orphans','sources.yaml','No tracked citations for ' + s.id,'warning',s.owner);
   }
   const sourceDoc = path.join(root, 'docs/sources.md');
-  if (sources.size && fs.existsSync(sourceDoc)) {
-    const rows = read(sourceDoc)
-      .split(/\r?\n/)
-      .filter(line => line.startsWith('|'))
-      .slice(2)
-      .map(row => row.split('|').slice(1, -1).map(s => s.trim()));
-    const byId = new Map();
-    for (const row of rows) {
-      const rowId = cleanCell(row[0]);
-      if (!rowId) continue;
-      if (byId.has(rowId)) {
-        note('consistency', 'docs/sources.md', 'Duplicate source ID ' + (validKey(rowId) ? rowId : 'entry'), 'error');
-      }
-      byId.set(rowId, row);
-    }
-    for (const s of sources.values()) {
-      const row = byId.get(s.id);
-      if (!row) {
-        note('consistency', 'docs/sources.md', 'Record monitored source ' + s.id, 'error', s.owner);
-        continue;
-      }
-      if (!sameRevision(row[3], s.revision)) {
-        note('consistency', 'docs/sources.md', 'Reconcile revision with sources.yaml for ' + s.id, 'error', s.owner);
-      }
-      const prov = (row[2] ?? '').toLowerCase();
-      const otherProviders = Object.keys(fields).filter(k => k !== s.provider);
-      if (!prov || (otherProviders.some(k => prov.includes(k)) && !prov.includes(s.provider))) {
-        note('consistency', 'docs/sources.md', 'Reconcile provider with sources.yaml for ' + s.id, 'error', s.owner);
-      }
-    }
-  }
-  const config = path.join(root,'workspace.yaml');
+  const sourceDocText = sources.size && fs.existsSync(sourceDoc) ? read(sourceDoc) : null;
+  const config = path.join(root, 'workspace.yaml');
+  let ws = null;
   if (sources.size && fs.existsSync(config)) {
-    try {
-      const ws = parse(read(config),{maxAliasCount:0});
-      for (const s of sources.values()) {
-        if (!ws.sources.some(x=>x.id===s.id && x.provider.toLowerCase()===s.provider)) {
-          note('consistency','sources.yaml','Reconcile source ID and provider for '+s.id,'error',s.owner);
-        }
-      }
-    } catch { note('consistency','workspace.yaml','Cannot reconcile tracked sources','error'); }
+    try { ws = parse(read(config), { maxAliasCount: 0 }); }
+    catch { note('consistency', 'workspace.yaml', 'Cannot reconcile tracked sources', 'error'); }
   }
+  reconcileSourceRecords({
+    sources,
+    sourceDocText,
+    ws,
+    onIssue: (file, message, owner) => note('consistency', file, message, 'error', owner)
+  });
 }

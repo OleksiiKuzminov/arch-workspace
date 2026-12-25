@@ -57,7 +57,7 @@ The conversation handles the interview and targeted updates. The local commands 
 
 1. Make a separate project copy. Keep the starter and its examples generic. Read the [classification rules](docs/glossary.md).
 2. Fill in [context](docs/context.md), [requirements](docs/requirements/README.md) and [open questions](docs/open-questions.md) using approved summaries.
-3. Document one [system](docs/systems/catalog.md), [integration](docs/integrations/README.md) and [workflow](docs/workflows/README.md) using [templates](templates/). Put `id`, `owner`, `status` and an actual `last-reviewed` date in each document header. Use stable IDs in reference lists.
+3. Document one [system](docs/systems/catalog.md), [integration](docs/integrations/README.md) and [workflow](docs/workflows/README.md) using [templates](templates/) or `npm run new -- <kind> <id> [--owner "<role>"]` (`system`, `integration`, `workflow`, `requirement`, `spike`, `rfc`, `review`, `adr`, `capability`). Put `id`, `owner`, `status` and an actual `last-reviewed` date in each document header. Use stable IDs in reference lists.
 4. Add a [capability](catalog/README.md) and assess what can run unattended. Keep live evidence and credentials outside the workspace.
 5. Investigate uncertainties in a [spike](architecture/spikes/README.md), draft an [RFC](templates/rfc.md), [review](architecture/reviews/README.md) it, and record a [decision](architecture/adrs/README.md). Include acceptance tests, owners and rollback in the handoff.
 
@@ -68,7 +68,7 @@ The conversation handles the interview and targeted updates. The local commands 
 | Onboard, resume or diagnose a project | `init-workspace` |
 | Clarify scope and document the current process | `requirements-analysis`, `workflow-doc`, `system-card`, `integration-spec` |
 | Assess a candidate for automation | `catalog-entry`, `automation-readiness` |
-| Compare options and make a recommendation | `spike-research`, `architecture-review`, `adr-writer` |
+| Compare options and make a recommendation | `spike-research`, `rfc-writer`, `architecture-review`, `adr-writer` |
 | Review changes before merging | `impact-analysis`, `docs-review` |
 
 For a read-only walkthrough, ask an agent to use `automation-readiness` on `examples/release-review/catalog/check-release.yaml`, identify the unresolved identity question and suggest one retest. Check which skills your client discovers before relying on them.
@@ -96,7 +96,7 @@ After changing a document or capability, run `npm run indexes`, inspect the gene
 
 The [pull request workflow](.github/workflows/check.yml) runs the same checks on pull requests and pushes to main.
 
-- `npm run lint-docs` checks metadata, structured document references, local Markdown file links, known secret patterns, and Mermaid syntax in fences and `.mmd` files. The Bash entry point remains available.
+- `npm run lint-docs` checks metadata, structured document references, local Markdown file links and `#heading` anchors, known secret patterns, and Mermaid syntax in fences and `.mmd` files.
 - `npm run validate-catalog` checks the schema, readiness rules, references and generated indexes. The root catalog starts empty. The fictional project and its IDs remain isolated.
 - `npm test` runs regression tests in temporary directories using the fictional project and [fixtures](tests/fixtures/).
 

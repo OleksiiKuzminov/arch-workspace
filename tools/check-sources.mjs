@@ -35,19 +35,21 @@ export function loadSnapshot(file, sources, now = Date.now(), maxAgeMs = SNAPSHO
   if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.sources)) {
     throw Error('Invalid snapshot');
   }
-  for (const key of Object.keys(data)) {
-    if (key === 'sources') continue;
+  const rootStamps = Object.keys(data).filter(k => k !== 'sources');
+  for (const key of rootStamps) {
     if (!TIME_KEYS.includes(key)) throw Error('Invalid snapshot');
     if (!freshTimestamp(data[key], now, maxAgeMs)) throw Error('Stale snapshot');
   }
+  if (!data.sources.length && !rootStamps.length) throw Error('Stale snapshot');
   const snapshots = new Map();
   for (const item of data.sources) {
     if (!item || typeof item !== 'object' || Array.isArray(item)) throw Error('Invalid snapshot');
-    for (const key of Object.keys(item)) {
-      if (key === 'id' || key === 'revision') continue;
+    const itemStamps = Object.keys(item).filter(k => k !== 'id' && k !== 'revision');
+    for (const key of itemStamps) {
       if (!TIME_KEYS.includes(key)) throw Error('Invalid snapshot');
       if (!freshTimestamp(item[key], now, maxAgeMs)) throw Error('Stale snapshot');
     }
+    if (!rootStamps.length && !itemStamps.length) throw Error('Stale snapshot');
     if (
       typeof item.id !== 'string' ||
       typeof item.revision !== 'string' ||
@@ -82,16 +84,8 @@ async function graphToken(env,fetcher) {
   return result.access_token;
 }
 
-export async function observe(s, env, fetcher, snapshots, now = Date.now()) {
-  if (s.provider === 'snapshot') {
-    const entry = snapshots.get(s.id);
-    if (entry && typeof entry === 'object') {
-      const stamp = TIME_KEYS.find(k => entry[k] !== undefined);
-      if (!stamp || !freshTimestamp(entry[stamp], now)) throw Error('Stale snapshot');
-      return entry.revision;
-    }
-    return entry;
-  }
+export async function observe(s, env, fetcher, snapshots, getToken) {
+  if (s.provider === 'snapshot') return snapshots.get(s.id);
   if (s.provider === 'github') {
     if (!env.SYNC_GITHUB_TOKEN) throw Error('Missing configuration');
     const url = new URL('https://api.github.com/repos/'+s.repository+'/commits');
@@ -104,28 +98,41 @@ export async function observe(s, env, fetcher, snapshots, now = Date.now()) {
     return revision;
   }
   if (s.provider !== 'sharepoint') throw Error('Unsupported source');
-  const token = await graphToken(env,fetcher);
+  const token = getToken ? await getToken() : await graphToken(env,fetcher);
   const item = await request(fetcher,'https://graph.microsoft.com/v1.0/drives/'+encodeURIComponent(s.drive)+
     '/items/'+encodeURIComponent(s.item)+'?$select=id,eTag',{headers:{Authorization:'Bearer '+token}});
   if (item.id !== s.item) throw Error('Unexpected item');
   return item.eTag;
 }
 
+const SCAN_CONCURRENCY = 4;
+
 export async function scan(p, sources, snapshots=new Map(), env=process.env, fetcher=fetch) {
-  const rows = [];
-  for (const s of sources.values()) {
-    let state = 'unavailable', observed;
-    try {
-      const value = await observe(s,env,fetcher,snapshots);
-      if (typeof value === 'string' && value.trim() && value.length < 512 && !/[\r\n]/.test(value)) {
-        observed = value;
-        state = observed === s.revision ? 'unchanged' : 'changed';
-      }
-    } catch { /* Never log response bodies, headers or authentication errors. */ }
-    const ids = affected(p.edges,['source:'+s.id]).filter(key=>p.nodes.get(key)?.kind !== 'source');
-    const files = ids.map(key=>p.nodes.get(key).rel);
-    rows.push({id:s.id,owner:s.owner,baseline:s.revision,observed,state,files});
+  const entries = [...sources.values()];
+  const rows = new Array(entries.length);
+  let tokenPromise;
+  const getToken = () => (tokenPromise ??= graphToken(env, fetcher));
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < entries.length) {
+      const index = cursor++;
+      const s = entries[index];
+      let state = 'unavailable', observed;
+      try {
+        const value = await observe(s, env, fetcher, snapshots, getToken);
+        if (typeof value === 'string' && value.trim() && value.length < 512 && !/[\r\n]/.test(value)) {
+          observed = value;
+          state = observed === s.revision ? 'unchanged' : 'changed';
+        }
+      } catch { /* Never log response bodies, headers or authentication errors. */ }
+      const ids = affected(p.edges,['source:'+s.id]).filter(key=>p.nodes.get(key)?.kind !== 'source');
+      const files = ids.map(key=>p.nodes.get(key).rel);
+      rows[index] = {id:s.id,owner:s.owner,baseline:s.revision,observed,state,files};
+    }
   }
+
+  await Promise.all(Array.from({ length: Math.min(SCAN_CONCURRENCY, entries.length) }, () => worker()));
   return rows;
 }
 

@@ -15,7 +15,7 @@ function copy(t) {
     fs.mkdirSync(path.dirname(file(p)), {recursive:true});
     fs.writeFileSync(file(p), text);
   }
-  for (const p of ['.agents/skills/init-workspace/assets', 'workspace.schema.json', 'tools/workspace.mjs']) {
+  for (const p of ['.agents/skills/init-workspace/assets', 'workspace.schema.json', 'tools']) {
     fs.cpSync(p, file(p), {recursive:true});
   }
   fs.symlinkSync(path.resolve('node_modules'), file('node_modules'), 'junction');
@@ -102,6 +102,9 @@ test('validate rejects docs/sources.md revisions contradicting sources.yaml', t 
     read('docs/sources.md') + '| DEMO-1 | Register | snapshot: Release register | 2 | Release team | Read-only |\n'
   );
   assert.match(run('validate', 1), /DEMO-1/);
-  put('docs/sources.md', read('docs/sources.md').replace('| 2 |', '| 1 |'));
+  // Contradicting provider column in docs/sources.md must also fail validate
+  put('docs/sources.md', read('docs/sources.md').replace('| 2 |', '| 1 |').replace('snapshot: Release register', 'github: Release register'));
+  assert.match(run('validate', 1), /provider/i);
+  put('docs/sources.md', read('docs/sources.md').replace('github: Release register', 'snapshot: Release register'));
   run('validate', 0);
 });

@@ -1,10 +1,10 @@
 ---
 id: ADR-0001
-owner: unassigned
-status: proposed
-last-reviewed: 2026-12-24
+owner: Workspace maintainers
+status: accepted
+last-reviewed: 2026-12-25
 date: 2026-12-24
-deciders: []
+deciders: [Workspace maintainers]
 ---
 
 # ADR-0001: Record architecture decisions

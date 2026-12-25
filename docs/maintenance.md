@@ -25,7 +25,7 @@ Run `npm run health` after installing dependencies. Open `reports/health.md`, `r
 
 An arrow points from a record to a dependency. Set `HEALTH_BASE` to a full commit SHA before running health to report changed records and transitive dependents of committed changes. For deletions inspect the old graph too. A mention in prose is a manual review item. Markdown links are leads, not proof.
 
-Use distinct document and capability IDs per project. Declare `system_refs`, `workflow_refs`, `integration_refs`, `decision_refs`, `requirement_refs`, `capability_refs`, `spike_refs` and `review_refs` as lists of IDs in document metadata. A capability accepts the reference fields in its schema. Use `review-interval-days` to override the default per record. Navigation pages have no review cadence.
+Use distinct document and capability IDs per project. Declare `system_refs`, `workflow_refs`, `integration_refs`, `decision_refs`, `requirement_refs`, `capability_refs`, `spike_refs`, `review_refs` and `design_refs` as lists of IDs in document metadata. A capability accepts the reference fields in its schema. Use `review-interval-days` to override the default per record. Navigation pages have no review cadence.
 
 In a project copy, keep ordered priority IDs aligned with the first column of `docs/plan.md` and source IDs aligned with `docs/sources.md`. Use the supplied simple tables. Optional `project` metadata on the context page mirrors the workspace name, phase and domain. Review discrepancies with an owner. Never reset a review clock merely to silence a finding.
 

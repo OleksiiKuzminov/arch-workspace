@@ -420,6 +420,27 @@
       },
       "uniqueItems": true
     },
+    "spike_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "review_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "design_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
     "facts": {
       "type": "object",
       "additionalProperties": {
@@ -534,7 +555,7 @@
                   "type": "string",
                   "not": {
                     "type": "string",
-                    "pattern": "(?:^|[^A-Za-z0-9])(?:[Ii][Nn][Tt][Ee][Rr][Aa][Cc][Tt][Ii][Vv][Ee]|[Pp][Ee][Rr][Ss][Oo][Nn][Aa][Ll]|[Mm][Aa][Nn][Uu][Aa][Ll]|[Hh][Uu][Mm][Aa][Nn]|[Bb][Rr][Oo][Ww][Ss][Ee][Rr]|[Pp][Rr][Oo][Mm][Pp][Tt]|[Uu][Nn][Kk][Nn][Oo][Ww][Nn])(?:$|[^A-Za-z0-9])"
+                    "pattern": "(?:^|[^A-Za-z0-9])(?:[Ii][Nn][Tt][Ee][Rr][Aa][Cc][Tt][Ii][Vv][Ee]|[Pp][Ee][Rr][Ss][Oo][Nn][Aa][Ll]|[Mm][Aa][Nn][Uu][Aa][Ll]|[Hh][Uu][Mm][Aa][Nn]|[Bb][Rr][Oo][Ww][Ss][Ee][Rr]|[Pp][Rr][Oo][Mm][Pp][Tt]|[Pp][Aa][Ss][Ss][Kk][Ee][Yy]|[Uu][Ss][Ee][Rr][\\s_-]+[Ss][Ee][Ss][Ss][Ii][Oo][Nn]|[Uu][Nn][Kk][Nn][Oo][Ww][Nn])(?:$|[^A-Za-z0-9])"
                   }
                 }
               }
