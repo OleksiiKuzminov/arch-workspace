@@ -1,0 +1,7 @@
+How should we read the invoices automatically? Please write up the options and a decision record that I can take to the architecture board. The board has not met yet.
+
+- Option A: Scanlark, a cloud reading service. The vendor says it reads 99% of the fields correctly. We tried it on 14 December 2026 with 120 of our own invoices and 91% of the fields were correct. It runs in the EU and costs 0.08 euros per invoice.
+- Option B: the reading add-on for Ledger One. It read 84% of the fields correctly on the same 120 invoices. We would not need a new contract.
+- Option C: ask suppliers to send structured electronic invoices. 23 of our 310 suppliers can do that today.
+- I lean towards A, with a clerk checking every field that the service is unsure about.
+- The security officer has not looked at Scanlark yet.

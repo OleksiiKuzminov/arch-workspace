@@ -1,0 +1,6 @@
+Please describe how invoices are handled today. This is what I heard:
+
+- Accounts payable lead, 10 December 2026: a supplier emails an invoice to Mailroom. A clerk opens it the same day, checks in VendorBook that the supplier exists and types the invoice into Ledger One. Invoices above 1,000 euros wait until the budget owner approves them by email. Payments go out from Ledger One every Thursday. Handling takes about 8 days on average. About 1,400 invoices arrive each month.
+- Finance controller, 11 December 2026: the average is closer to 13 days, and most of it is waiting for approval. Last quarter 17 invoices were paid twice, because the same invoice arrived twice by email.
+- If a supplier is not in VendorBook, the clerk emails purchasing. Nobody could tell me what happens when purchasing does not answer.
+- I copied this from the Mailroom settings page: inbox ap-invoices, keeps mail for 90 days, API token {{TOKEN}}.
