@@ -183,7 +183,15 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   const table = file => (fs.existsSync(absolute(file)) ? parseTable(read(absolute(file))) : []);
   for (const row of table('docs/open-questions.md')) {
     if (!/^(closed|resolved|answered|done)$/i.test(row[5])) {
-      note('questions','docs/open-questions.md','Follow up ' + (id.test(row[0]) ? row[0] : 'question'),'info',row[2]);
+      const name = cleanCell(row[0]);
+      note('questions','docs/open-questions.md','Follow up ' + (id.test(name) ? name : 'question'),'info',row[2]);
+    }
+  }
+  // Two branches can take the same next number, and Git merges both rows without a conflict.
+  for (const file of ['docs/open-questions.md','docs/plan.md']) {
+    const names = table(file).map(row => cleanCell(row[0])).filter(name => id.test(name));
+    for (const name of new Set(names.filter((n,i) => names.indexOf(n) !== i))) {
+      note('consistency',file,'Repeated ID ' + name + '. Give one of the rows a new ID');
     }
   }
   if (fs.existsSync(absolute('workspace.yaml'))) {
