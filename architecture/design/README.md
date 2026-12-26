@@ -14,6 +14,7 @@ This starter does not include a designed runtime. Add files here only when a rea
 Suggested later files, all optional:
 
 - `rfc.md` from [`templates/rfc.md`](../../templates/rfc.md)
+- A threat list from [`templates/threat-model.md`](../../templates/threat-model.md)
 - Mermaid diagrams next to the RFC
 - ADRs for each trade-off
 

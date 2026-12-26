@@ -65,7 +65,8 @@ When a request matches a row, read `.agents/skills/<name>/SKILL.md` and follow i
 ## Hard rules
 
 - Never write secrets, tokens, credentials, personal data, or proprietary source material into any file.
-- Keep the starter generic. Use only approved summaries and references in a separate project copy. Approval never waives the restriction above.
+- When the secret check stops on a harmless line, such as a sample key from a public guide, ask a person to confirm it. Only then add `not-a-secret` to that line. Every check lists the marked lines.
+- Keep the starter generic. Its records can be published on a public site when they are merged to main. Use only approved summaries and references in a separate project copy. Approval never waives the restriction above.
 - Use system card IDs. Maintain structured references in front matter and capabilities. Generate indexes with `npm run indexes` and verify with `npm run check`.
 - Record any architectural choice with trade-offs as an ADR.
 - Do not paste MCP tool output that contains secrets or personal data into docs.

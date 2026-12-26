@@ -6,7 +6,16 @@ import { JSDOM } from 'jsdom';
 import { files, ignored, project, read, roots } from './project.mjs';
 
 const markdown = new MarkdownIt();
-const secret = /BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY|(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{6,}|\bglpat-[\w-]{16,}|\bnpm_[A-Za-z0-9]{20,}|\b(?:Account|SharedAccess)Key=[A-Za-z0-9+/]{40,}|(?:(?<![A-Za-z0-9])sk-|xox[baprs]-)[\w-]{16,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b|\bAIza[0-9A-Za-z_-]{35}\b|https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\/[A-Za-z0-9]+|\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis(?:s)?|amqps?):\/\/[^:\s/@]+:[^@\s/]+@|\b[a-z][a-z\d+.-]{0,20}:\/\/[^:\s/@]+:(?![<${[%*])[^@\s/?#"'`<>|,;)]+@/;
+const secret = /BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY|(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{6,}|\bglpat-[\w-]{16,}|\bnpm_[A-Za-z0-9]{20,}|\b(?:Account|SharedAccess)Key=[A-Za-z0-9+/]{40,}|(?:(?<![A-Za-z0-9])sk-|xox[baprs]-)[\w-]{16,}|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b|\bAIza[0-9A-Za-z_-]{35}\b|https:\/\/hooks\.slack\.com\/services\/T[A-Z0-9]+\/B[A-Z0-9]+\/[A-Za-z0-9]+/;
+// A user name and password inside an address. Database addresses allow more characters in the password.
+const addresses = [
+  /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis(?:s)?|amqps?):\/\/([^:\s/@]+):([^@\s/]+)@([^\s/:?#]*)/g,
+  /\b[a-z][a-z\d+.-]{0,20}:\/\/([^:\s/@]+):(?![<${[%*])([^@\s/?#"'`<>|,;)]+)@([^\s/:?#]*)/g
+];
+const placeholder = /^(?:<.*>|\$?\{.*\}|\[.*\]|%.*%|\*+|x{3,}|\.{3}|pass(?:word|wd)?|pwd|secret|token|change-?me|example|placeholder|redacted)$/i;
+const variable = /^\$[A-Z][A-Z\d_]*$/;
+// Local tools ship with accounts such as guest:guest. The same pair on another host is a real weak password.
+const local = /^(?:localhost|127\.0\.0\.1)$/i;
 // Words such as "password:" are common in documents. They count only when the value after them looks generated.
 const named = /(pass(?:word|wd)|pwd|secret|token|(?:api|access)[ _-]?key)["'`*]*\s*[:=][\s"'`*]*([^\s"'`<>()[\]{}|,;/\\.%$-][^\s"'`<>()[\]{}|,;/\\.-]*)(?=["'`|,;\s]|$)/gi;
 const bearer = /\bBearer\s+([\w~+/=.-]{20,})/gi;
@@ -15,6 +24,9 @@ const generated = value => !algorithm.test(value) && /\d/.test(value) && (/[a-z]
 
 function hasSecret(line) {
   if (secret.test(line)) return true;
+  for (const address of addresses) for (const [, user, value, host] of line.matchAll(address)) {
+    if (!placeholder.test(value) && !variable.test(value) && !(user === value && local.test(host))) return true;
+  }
   for (const [, key, value] of line.matchAll(named)) {
     if (/^p/i.test(key) ? value.length >= 8 && (generated(value) || /\d/.test(value) && /[a-z]/i.test(value) && /[!@#^&*?+~]/.test(value))
       : value.length >= 16 && generated(value)) return true;
@@ -31,8 +43,15 @@ function binary(file) {
   } finally { fs.closeSync(fd); }
 }
 
+// A person can mark a harmless line. The check then passes and names the line in every run.
+const mark = 'not-a-secret';
+
 function secretLines(text) {
-  return text.split(/\r?\n/).flatMap((line, i) => hasSecret(line) ? [i + 1] : []);
+  const hits = [], marked = [];
+  text.split(/\r?\n/).forEach((line, i) => {
+    if (hasSecret(line)) (line.includes(mark) ? marked : hits).push(i + 1);
+  });
+  return { hits, marked };
 }
 
 function anchorsOf(file, cache) {
@@ -76,7 +95,11 @@ export async function lintDocs({ records = true } = {}) {
   for (const file of files('.')) {
     if (binary(file)) continue;
     const text = read(file);
-    const hits = secretLines(text);
+    const { hits, marked } = secretLines(text);
+    if (marked.length) {
+      console.log(file.replaceAll('\\', '/') + ': note, ' + (marked.length > 1 ? 'lines ' + marked.join(', ') + ' are' : 'line ' + marked[0] + ' is') +
+        ' marked ' + mark + '. Confirm that each value is harmless.');
+    }
     if (hits.length) {
       report(file, 'possible secret, redacted, lines ' + hits.join(', '));
       continue;
@@ -125,7 +148,7 @@ export async function lintDocs({ records = true } = {}) {
   // An ignored file such as .env may hold a token on purpose. Mention it without failing.
   for (const file of ignored('.')) {
     if (!fs.lstatSync(file).isFile() || binary(file)) continue;
-    const hits = secretLines(read(file));
+    const { hits } = secretLines(read(file));
     if (hits.length) console.log(file.replaceAll('\\', '/') + ': note, possible secret on lines ' + hits.join(', ') + '. Git ignores this file, so the check goes on.');
   }
 

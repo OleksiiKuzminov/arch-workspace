@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawnSync, execFileSync } from 'node:child_process';
 import { inspect, graph, affected } from '../tools/health.mjs';
+import { overview } from '../tools/overview.mjs';
 import { catalogIndex } from '../tools/project.mjs';
 
 function fixture(t) {
@@ -69,7 +70,7 @@ test('collects inline open questions by location without copying their text', t 
 test('untouched starter has zero warnings or errors', t => {
   const { nodes, findings } = inspect('.', '2026-12-25');
   const started = fs.existsSync('workspace.yaml') ||
-    [...nodes.values()].some(n => n.kind && !['0001-record-architecture-decisions.md', '0002-optional-documentation-viewer.md'].includes(path.basename(n.rel)));
+    [...nodes.values()].some(n => n.kind && !['0001-record-architecture-decisions.md', '0002-optional-documentation-viewer.md', '0003-mark-harmless-lines.md'].includes(path.basename(n.rel)));
   if (started) return t.skip('this copy holds project records');
   // Review dates move independently of this fixed date, so freshness has its own test.
   assert.deepEqual(
@@ -241,4 +242,54 @@ test('reports an ID that two people used for different questions or work items',
   assert.equal(found.message, 'Repeated ID Q1. Give one of the rows a new ID');
   assert.equal(found.severity, 'warning');
   assert.ok(found.file.endsWith('docs/open-questions.md'));
+});
+
+test('a question counts as closed when text follows the status word', t => {
+  const dir = fixture(t);
+  const file = path.join(dir, 'docs/open-questions.md');
+  const text = fs.readFileSync(file, 'utf8').trimEnd();
+  const messages = status => {
+    fs.writeFileSync(file, text + '\n| Q2 | A SYNTHETIC question? | Release lead | Nothing | None | ' + status + ' | |\n');
+    return inspect(dir, '2026-12-25').findings.filter(f => f.message.includes('Q2')).map(f => f.severity + ': ' + f.message);
+  };
+  for (const status of ['Closed', 'done', '**Closed**', 'Closed (ADR-0002)', 'Resolved by ADR-0002', 'Answered: see the contract', 'Closed 2026-12-25', 'Resolved - no change', '`closed`', '(closed)', '[Closed](../architecture/adrs/0001-advisory.md)']) {
+    assert.deepEqual(messages(status), [], status);
+  }
+  for (const status of ['Open', 'open, waiting for the vendor', '']) {
+    assert.deepEqual(messages(status), ['info: Follow up Q2'], status);
+  }
+  // A quiet mistake here would hide a question, so anything else stays open and is named.
+  for (const status of ['Closed when the vendor replies', 'Answered?', 'Not closed', 'SYNTHETIC', 'Finished']) {
+    assert.deepEqual(messages(status), ['info: Follow up Q2',
+      'warning: Use a listed status for Q2, or it stays open: open, closed, resolved, answered, done'], status);
+  }
+});
+
+test('the summary keeps a work item whose next action only starts with the word done', t => {
+  const dir = fixture(t);
+  fs.writeFileSync(path.join(dir, 'workspace.yaml'), 'project: {phase: null, objectives: []}\n');
+  fs.writeFileSync(path.join(dir, 'README.md'), '# Demo\n<!-- generated:start -->\n<!-- generated:end -->\n');
+  const row = (id, next) => '| ' + id + ' | Outcome of ' + id + ' | Team | - | ' + next + ' | Signed |\n';
+  fs.writeFileSync(path.join(dir, 'docs/plan.md'), '| ID | Outcome | Owner role | Depends on | Next action | Done when |\n| --- | --- | --- | --- | --- | --- |\n' +
+    row('W1', 'Done. Signed on 2026-12-25') + row('W2', 'Done when the owner signs') + row('W3', '**Done**') + row('W4', 'Ask the owner'));
+  const summary = overview(dir, new Map());
+  assert.deepEqual([...summary.matchAll(/^- (W\d):/gm)].map(m => m[1]), ['W2', 'W4']);
+});
+
+test('reports template text left in a document that was approved or accepted', t => {
+  const dir = fixture(t);
+  const write = (status, body) => fs.writeFileSync(path.join(dir, 'docs/notes.md'),
+    '---\nid: notes\nowner: team\nstatus: ' + status + '\nlast-reviewed: 2026-12-25\n---\n' + body);
+  const found = file => inspect(dir, '2026-12-25').findings.filter(f => f.category === 'template' && f.file.endsWith(file)).map(f => f.severity + ': ' + f.message);
+  const left = '# <Observable outcome>\n\nLimit: TBD\n\nChosen option: "<option>", because it is cheaper.\n';
+  write('draft', left);
+  assert.deepEqual(found('notes.md'), []);
+  write('approved', left);
+  assert.deepEqual(found('notes.md'), ['warning: Marked approved, but template text or a placeholder is left on lines 7, 9, 11']);
+  write('approved', '# Notes\n\nCall `GET /orders/<order id>` within <5 minutes, see <https://example.invalid/a>.<br>Next.\n\n```\n<Workflow name> TODO\n```\n');
+  assert.deepEqual(found('notes.md'), []);
+
+  const adr = path.join(dir, 'architecture/adrs/0001-advisory.md');
+  fs.writeFileSync(adr, fs.readFileSync(adr, 'utf8').replace('status: proposed', 'status: accepted').trimEnd() + '\n\nBecause <justification>.\n');
+  assert.equal(found('0001-advisory.md').length, 1);
 });

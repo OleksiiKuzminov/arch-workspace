@@ -7,10 +7,10 @@ last-reviewed: 2026-12-25
 
 # Automation assessment
 
-| Step | Disposition | Evidence | Action |
-| --- | --- | --- | --- |
-| Sign in | stays manual | [Interactive access](../../systems/register.md) | Resolve [Q1](../../open-questions.md) |
-| Match build | assisted | [Rule](../../requirements/review.md) | Test wrong-product and stale records |
-| Release decision | stays manual | [Scope](../../context.md) | Keep the owner gate |
+| # | Manual step | Disposition | Rationale | Depends on | Open questions |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Sign in | stays manual | The register offers only [interactive access](../../systems/register.md) | Workload identity | [Q1](../../open-questions.md) |
+| 2 | Match build | assisted | The [rule](../../requirements/review.md) is exact. Test wrong-product and stale records first | Step 1 | |
+| 3 | Release decision | stays manual | The [release owner](../../context.md) keeps this authority | Step 2 | |
 
 Recommendation for [check-release](../../../catalog/check-release.yaml) is adapter-required. Preserve manual recovery on denial and keep retries disabled pending evidence.

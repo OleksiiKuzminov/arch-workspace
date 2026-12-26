@@ -2,7 +2,7 @@
 
 Generic starter for AI Solution Architect work on any project. It gives Claude Code, Codex, Antigravity, and Grok Build a shared instruction file, shared skills, documentation folders, and templates. It does not contain a real project's workflows, systems, or internal details.
 
-To see what a finished set of records looks like, read the [fictional release review](examples/release-review/README.md). It connects a requirement to a manual workflow, an integration, a capability, an investigation and a proposed decision.
+To see what a finished set of records looks like, read the [fictional release review](examples/release-review/README.md). It connects a requirement to a manual workflow, an integration, a capability, an investigation and a proposed decision. Its decision record and two tables follow the templates. The other records are shortened and leave out template sections.
 
 ## Create a project
 
@@ -130,8 +130,8 @@ Merging to main is not a release. To publish one:
 
 ```bash
 git switch main && git pull --ff-only
-git tag -a v2.2.0 -m "Starter 2.2.0"
-git push origin v2.2.0
+git tag -a v2.3.0 -m "Starter 2.3.0"
+git push origin v2.3.0
 ```
 
 ## Checks
@@ -147,7 +147,7 @@ After changing a document or capability, run `npm run indexes`, inspect the gene
 
 The [pull request workflow](.github/workflows/check.yml) runs the same checks on pull requests and pushes to main. It also runs the starter's own tests until `workspace.yaml` exists.
 
-- `npm run lint-docs` checks metadata, document status, structured document references, local Markdown file links and `#heading` anchors, Mermaid syntax in fences and `.mmd` files, and known secret patterns in every text file.
+- `npm run lint-docs` checks metadata, document status, structured document references, local Markdown file links and `#heading` anchors, Mermaid syntax in fences and `.mmd` files, and known secret patterns in every text file. A harmless line, such as a sample key from a public guide, passes when it contains `not-a-secret`. Every run lists the marked lines, so review them.
 - `npm run validate-catalog` checks the schema, readiness rules, references, generated indexes, and `.claude/skills/` links (`npm run indexes` updates indexes and synchronizes `.claude/skills/`). The root catalog starts empty. The fictional project and its IDs remain isolated.
 - Both skip untracked files and folders that Git ignores, such as cloned source code. A possible secret in an ignored file such as `.env` is printed as a note. Outside a Git repository they read everything.
 - `npm test` is separate from `npm run check`. Run it after changing or upgrading `tools/`, `templates/` or schemas. It tests the starter's tools in temporary directories using the fictional project and [fixtures](tests/fixtures/).

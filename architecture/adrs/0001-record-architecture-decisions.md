@@ -32,7 +32,7 @@ Chosen option: "Record decisions as MADR files in `architecture/adrs/`", because
 ### Consequences
 
 - Good: each trade-off has a stable id and status
-- Bad: authors must update the index when they add an ADR
+- Bad: authors must run `npm run indexes` after they add an ADR
 
 ## Pros and cons of the options
 
