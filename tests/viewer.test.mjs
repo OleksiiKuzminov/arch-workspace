@@ -64,7 +64,7 @@ test('follows the review rules of the health check', t => {
 
 test('lists open questions, waiting decisions and records the checks reject', t => {
   workspace(t, {
-    'docs/open-questions.md': text => text + '| Q2 | Settled? | Team | - | - | Closed | Yes, by `Q1`. |\n',
+    'docs/open-questions.md': text => text + '| Q2 | Settled? | Team | - | - | Closed (ADR-0001) | Yes, by `Q1`. |\n',
     'docs/loose.md': page('loose', 'Open question: who owns this?'),
     'docs/broken.md': '# No front matter\n'
   });

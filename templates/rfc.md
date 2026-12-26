@@ -24,6 +24,11 @@ decision_refs: []
 
 ## Proposal
 
+## Quality targets
+
+| Requirement | Target | How the design meets it | How it is measured |
+| --- | --- | --- | --- |
+
 ## Alternatives
 
 ## Risks

@@ -11,7 +11,7 @@ system_refs: []
 
 ## Type, scope and priority
 
-Functional behavior or quality constraint. Identify affected participants and conditions.
+Functional behavior or quality constraint. For a constraint name the quality: availability, latency, recovery (RPO and RTO), security, compliance, cost or model quality. Identify affected participants and conditions.
 
 ## Source and rationale
 

@@ -1,6 +1,6 @@
 # Workspace health
 
-Run `npm run health` after installing dependencies. Open `reports/health.md`, `reports/health.json` and `reports/dependencies.mmd`. Reports are generated locally and excluded from Git. Keep them within the same access boundary as the project. Errors fail validation. Warnings require triage. Information rows track open work, including `Open question:` items written inside documents and capabilities. Those rows give the file and line numbers, never the text. Once an item has a row in `docs/open-questions.md`, link that page from the item and it leaves this list. In the starter, example paths are fictional and isolated.
+Run `npm run health` after installing dependencies. Open `reports/health.md`, `reports/health.json` and `reports/dependencies.mmd`. Reports are generated locally and excluded from Git. Keep them within the same access boundary as the project. Errors fail validation. Warnings require triage. Information rows track open work, including `Open question:` items written inside documents and capabilities. Those rows give the file and line numbers, never the text. Once an item has a row in `docs/open-questions.md`, link that page from the item and it leaves this list. A record marked accepted or approved gets a warning when template text such as `<Workflow name>` or `TBD` is left in it. In the starter, example paths are fictional and isolated.
 
 ## Commands
 

@@ -380,6 +380,46 @@ test('secret scan accepts descriptions, placeholders and references', t => {
   ok(run('lint-docs'));
 });
 
+test('secret scan accepts obvious placeholders in addresses', t => {
+  const { put, run, ok } = sandbox(t);
+  put('notes.md', ['# Notes', '',
+    'https://user:password@git.example.invalid/app.git', 'postgres://app:<password>@db.example.invalid/orders', 'postgres://app:${DB_PASSWORD}@db.example.invalid/orders',
+    'mysql://app:$DB_PASSWORD@db.example.invalid', 'redis://default:changeme@cache.example.invalid', 'mongodb://app:****@db.example.invalid',
+    'amqp://guest:guest@localhost:5672', 'postgres://postgres:postgres@127.0.0.1:5432/app'].join('\n') + '\n');
+  ok(run('lint-docs'));
+});
+
+test('secret scan still finds passwords that only resemble a placeholder', t => {
+  const { put, run } = sandbox(t);
+  const at = (scheme, user, value, host = 'db.example.invalid') => scheme + '://' + user + ':' + value + '@' + host;
+  put('notes.md', ['# Notes', '',
+    at('postgres', 'app', 'password2026'), at('postgres', 'app', '$ynthetic!'), at('https', 'app', 'my-token-4f'),
+    at('amqp', 'synthetic', 'synthetic', 'queue.example.invalid'), at('amqp', 'synthetic', 'synthetic', 'localhost.example.invalid'), at('postgres', 'app', '$ynthetic2026')].join('\n') + '\n');
+  const result = run('lint-docs');
+  assert.equal(result.status, 1);
+  assert.match(result.log, /notes\.md: possible secret, redacted, lines 3, 4, 5, 6, 7, 8$/m);
+});
+
+test('a line marked not-a-secret passes and is listed every time', t => {
+  const { put, run, ok } = sandbox(t);
+  const probe = ['ghp', 'SYNTHETIC_PROBE_ONLY'].join('_');
+  const marked = 'Sample from the vendor guide: ' + probe + ' (not-a-secret)';
+  put('notes.md', '# Notes\n\n' + marked + '\n');
+  put('plain.md', '# Plain\n\nThis line is not-a-secret and needs no mark.\n');
+  const passed = run('lint-docs');
+  ok(passed);
+  assert.match(passed.log, /^notes\.md: note, line 3 is marked not-a-secret\./m);
+  assert.doesNotMatch(passed.log, /plain\.md/);
+  assert.equal(passed.log.includes(probe), false);
+
+  // The mark covers its own line only, and stays visible when the check fails.
+  put('notes.md', '# Notes\n\n' + marked + '\n' + probe + '\nnot-a-secret\n');
+  const failed = run('lint-docs');
+  assert.equal(failed.status, 1);
+  assert.match(failed.log, /^notes\.md: possible secret, redacted, lines 4$/m);
+  assert.match(failed.log, /^notes\.md: note, line 3 is marked not-a-secret\./m);
+});
+
 test('files that Git ignores never fail the checks, and others still do', t => {
   const { dir, put, run, ok } = sandbox(t);
   const git = (cwd, ...args) => {

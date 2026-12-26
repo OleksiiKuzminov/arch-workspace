@@ -9,7 +9,8 @@ import { linkSkills, validateCatalog } from './validate-catalog.mjs';
 import { runWorkspace } from './workspace.mjs';
 
 // Left out of a project. Upgrades read this list from the baseline record and skip the same paths.
-export const omitted = ['README.md', 'examples/', 'tests/', '.github/workflows/pages.yml', 'architecture/adrs/0002-optional-documentation-viewer.md'];
+export const omitted = ['README.md', 'examples/', 'tests/', '.github/workflows/pages.yml',
+  'architecture/adrs/0002-optional-documentation-viewer.md', 'architecture/adrs/0003-mark-harmless-lines.md'];
 const readme = '.agents/skills/init-workspace/assets/README.md.in';
 const usage = `Create a clean project from this starter: npm run workspace:create -- <folder> [--name "<project name>"]
 

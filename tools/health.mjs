@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import MarkdownIt from 'markdown-it';
 import { parse } from 'yaml';
-import { closed } from './overview.mjs';
+import { closed, listed, STATUSES } from './overview.mjs';
 import { files, INACTIVE, project, read, REF_KINDS, validDate } from './project.mjs';
 
 const markdown = new MarkdownIt();
@@ -42,6 +42,22 @@ function untracked(tokens, offset) {
   return found.filter(q => !q.tracked).map(q => q.line);
 }
 const registered = text => /open-questions\.md/.test(text);
+
+// Find what a template asks to replace, such as <Workflow name>, outside code. HTML tags and addresses are not placeholders.
+const leftover = /<(?!details )[A-Za-z][\w-]*(?: [\w-]+)+>|<(?:title|option|justification|workflow-id)>|\b(?:TBD|TODO|replace-me)\b|Example only: replace/;
+function unfilled(tokens, offset) {
+  const found = new Set();
+  let start = 0;
+  for (const token of tokens) {
+    if (token.map) start = token.map[0];
+    let line = start + offset + 1;
+    for (const child of token.children || []) {
+      if (['softbreak','hardbreak'].includes(child.type)) line++;
+      if (child.type === 'text' && leftover.test(child.content)) found.add(line);
+    }
+  }
+  return [...found];
+}
 
 // The scaffolder fills in the ID, title, owner and dates. A record with nothing else is still its template.
 const templates = {system:'system-card.md', integration:'integration-spec.md', workflow:'workflow.md', decision:'adr.md',
@@ -161,6 +177,12 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
       const lines = untracked(tokens,header.split('\n').length - 1);
       ask(lines.length,', line' + (lines.length > 1 ? 's ' : ' ') + lines.join(', '));
     }
+    if (['accepted','approved'].includes(n.status)) {
+      const lines = unfilled(tokens,header.split('\n').length - 1);
+      if (lines.length) {
+        report('template','Marked ' + n.status + ', but template text or a placeholder is left on line' + (lines.length > 1 ? 's ' : ' ') + lines.join(', '));
+      }
+    }
     for (const token of tokens) {
       for (const child of token.children || []) {
         const href = child.attrGet('href') || child.attrGet('src');
@@ -185,7 +207,11 @@ export function inspect(root, today = new Date().toISOString().slice(0,10)) {
   for (const row of table('docs/open-questions.md')) {
     if (!closed(row[5])) {
       const name = cleanCell(row[0]);
-      note('questions','docs/open-questions.md','Follow up ' + (id.test(name) ? name : 'question'),'info',row[2]);
+      const label = id.test(name) ? name : 'question';
+      note('questions','docs/open-questions.md','Follow up ' + label,'info',row[2]);
+      if (!listed(row[5])) {
+        note('questions','docs/open-questions.md','Use a listed status for ' + label + ', or it stays open: ' + STATUSES.join(', '),'warning',row[2]);
+      }
     }
   }
   // Two branches can take the same next number, and Git merges both rows without a conflict.

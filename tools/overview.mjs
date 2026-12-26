@@ -5,7 +5,10 @@ import { cleanCell, parseTable } from './knowledge.mjs';
 import { INACTIVE, read } from './project.mjs';
 
 const marker = /<!-- generated:start -->[\s\S]*?<!-- generated:end -->/;
-export const closed = status => /^(closed|resolved|answered|done)$/i.test(status ?? '');
+export const STATUSES = ['open', 'closed', 'resolved', 'answered', 'done'];
+// Text may follow the word, as in "Closed (ADR-0002)" or "Resolved by ADR-0002". "Closed when the vendor replies" is not closed yet.
+export const closed = status => /^\W*(?:closed|resolved|answered|done)[*_`)\]]*(?:$|\s*[([:,;.]|\s+(?:[-–—\d[]|(?:by|in|on|with|via|see|as|per)\b|[a-z]+-\d))/i.test(status ?? '');
+export const listed = status => closed(status) || /^\W*(?:open\b|$)/i.test(status ?? '');
 // Links in a record are relative to its own folder, so keep only their text. A comment could end the generated part early.
 const plain = s => cleanCell(String(s ?? '')).replace(/<!--[\s\S]*?-->/g, '').replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
 const first = s => plain(s).split(/(?<=[.?!])\s/)[0];
@@ -30,7 +33,7 @@ export function overview(root, docs) {
   const decisions = [...docs.values()]
     .filter(d => d.kind === 'decision' && d.owner !== 'Workspace maintainers' && !INACTIVE.includes(d.status))
     .sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')) || b.id.localeCompare(a.id)).slice(0, 3);
-  const steps = table('docs/plan.md').filter(row => !/^\W*done\b/i.test(row[4] ?? '')).slice(0, 3);
+  const steps = table('docs/plan.md').filter(row => !/^\W*done\b(?!\s+when\b)/i.test(row[4] ?? '')).slice(0, 3);
   const open = table('docs/open-questions.md').filter(row => !closed(row[5]));
   // Show what concerns the latest decision first, then what holds up the next steps.
   const texts = decisions.map(d => read(file(d.rel)));

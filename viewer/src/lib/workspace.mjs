@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { inspect } from '../../../tools/health.mjs';
 import { cleanCell, parseTable, registry } from '../../../tools/knowledge.mjs';
+import { closed } from '../../../tools/overview.mjs';
 import { read, roots } from '../../../tools/project.mjs';
 import { capabilityHtml, capabilitySummary } from './capability.mjs';
 import { sayDate } from './date.mjs';
@@ -45,9 +46,8 @@ function questions(root) {
   const lines = read(file).split(/\r?\n/);
   return parseTable(read(file)).map((row, i) => {
     const id = cleanCell(row[0]) || 'row-' + (i + 1);
-    const closed = /^(closed|resolved|answered|done)$/i.test(row[5] ?? '');
     return {
-      id, kind: 'question', rel: REGISTER, title: plainText(row[1]) || id, owner: row[2], status: closed ? 'answered' : 'open',
+      id, kind: 'question', rel: REGISTER, title: plainText(row[1]) || id, owner: row[2], status: closed(row[5]) ? 'answered' : 'open',
       blocks: row[3], next: row[4], answer: row[6], line: lines.findIndex(l => l.startsWith('|') && cleanCell(l.split('|')[1]) === id) + 1
     };
   });
