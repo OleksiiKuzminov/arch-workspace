@@ -1,0 +1,49 @@
+name: Architecture checks
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+    - cron: '37 6 1 * *'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Verify documents and trace changed records
+        env:
+          HEALTH_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.event.merge_group.base_sha }}
+        run: npm run check
+      - name: Test the starter tools
+        # An initialized project copy checks its own records only.
+        if: hashFiles('workspace.yaml') == ''
+        run: npm test
+      - name: Publish health summary
+        if: always()
+        run: |
+          if [ -f reports/health.md ]; then
+            cat reports/health.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workspace-health
+          path: |
+            reports/health.md
+            reports/health.json
+            reports/dependencies.mmd
+          retention-days: 14

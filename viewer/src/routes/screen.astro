@@ -1,0 +1,28 @@
+---
+import { getCollection } from 'astro:content';
+import Home from '../components/Home.astro';
+import List from '../components/List.astro';
+import Document from '../components/Document.astro';
+import { HEALTH, KINDS } from '../lib/kinds.mjs';
+import type { Project } from '../lib/types';
+
+export async function getStaticPaths() {
+  const projects = (await getCollection('projects')).map(e => e.data as Project);
+  const all = projects.map(p => ({ name: p.name, home: p.home }));
+  return projects.flatMap(project => {
+    const at = (path: string) => ({ path: (project.slug + path).replace(/\/$/, '') || undefined });
+    const base = project.home.slice(0, project.home.length - project.slug.length);
+    return [
+      { params: at(''), props: { project, all, view: 'home' } },
+      ...[...KINDS, HEALTH].map(k => ({ params: at(k.path), props: { project, all, view: 'list', id: k.path } })),
+      ...Object.values(project.records).map(r => ({
+        params: { path: decodeURI(r.href.slice(base.length)).replace(/\/$/, '') }, props: { project, all, view: 'record', id: r.id }
+      }))
+    ];
+  });
+}
+const { project, all, view, id } = Astro.props;
+---
+{view === 'home' && <Home project={project} all={all} />}
+{view === 'list' && <List project={project} all={all} path={id} />}
+{view === 'record' && <Document project={project} all={all} record={project.records[id]} />}

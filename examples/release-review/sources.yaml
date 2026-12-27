@@ -1,0 +1,5 @@
+sources:
+  - id: DEMO-1
+    provider: snapshot
+    owner: Example release team
+    revision: "1"

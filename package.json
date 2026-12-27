@@ -1,0 +1,40 @@
+{
+  "name": "arch-workspace",
+  "private": true,
+  "type": "module",
+  "description": "Generic AI Solution Architect starter workspace",
+  "scripts": {
+    "lint-docs": "node --import ./tools/setup.mjs tools/lint-docs.mjs",
+    "validate-catalog": "node --import ./tools/setup.mjs tools/validate-catalog.mjs",
+    "check": "npm run health",
+    "indexes": "node --import ./tools/setup.mjs tools/validate-catalog.mjs --write",
+    "test": "node --test tests/*.test.mjs",
+    "workspace:create": "node --import ./tools/setup.mjs tools/create.mjs",
+    "workspace:init": "node --import ./tools/setup.mjs tools/workspace.mjs init",
+    "workspace:doctor": "node --import ./tools/setup.mjs tools/workspace.mjs doctor",
+    "validate-workspace": "node --import ./tools/setup.mjs tools/workspace.mjs validate",
+    "health": "node --import ./tools/setup.mjs tools/report.mjs",
+    "fix": "npm run indexes && npm run graph",
+    "graph": "node --import ./tools/setup.mjs tools/report.mjs graph",
+    "check:references": "node --import ./tools/setup.mjs tools/report.mjs references",
+    "check:freshness": "node --import ./tools/setup.mjs tools/report.mjs freshness",
+    "check:orphans": "node --import ./tools/setup.mjs tools/report.mjs orphans",
+    "check:consistency": "node --import ./tools/setup.mjs tools/report.mjs consistency",
+    "check:sources": "node --import ./tools/setup.mjs tools/check-sources.mjs",
+    "workspace:upgrade": "node tools/upgrade.mjs",
+    "new": "node --import ./tools/setup.mjs tools/new.mjs",
+    "viewer": "node tools/viewer.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "markdown-it": "^14.4.0",
+    "mermaid": "^13.0.0"
+  }
+}

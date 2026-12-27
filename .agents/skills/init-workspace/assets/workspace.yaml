@@ -1,0 +1,25 @@
+# Project copy only. Use approved summaries and opaque source aliases.
+# Sources live in docs/sources.md and work items in docs/plan.md. Do not repeat them here.
+version: 1
+project:
+  name: null
+  phase: null
+  domain: null
+  objectives: []
+architect:
+  role: null
+  responsibilities: []
+  deliverables: []
+ai_tools: []
+architecture:
+  documentation: null
+  diagrams: null
+  decisions: null
+  runtime: null
+  stack: []
+governance:
+  external_access: null
+  human_approval_required: null
+onboarding:
+  pending: [project, role, stakeholders, architecture, sources, tools, constraints, conventions, priorities]
+  skipped: []

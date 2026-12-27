@@ -1,0 +1,47 @@
+# Copy to catalog/<id>.yaml. Replace the ID and name before validation.
+id: replace-me
+name: Unnamed capability
+owner: unassigned
+status: draft
+last-reviewed: null
+source_refs: []
+facts: {}
+workflow_refs: []
+requirement_refs: []
+review-interval-days: 90
+system_refs: []
+integration_refs: []
+decision_refs: []
+trigger: unknown
+# Input fields are name, source and schema. Output fields are name and format.
+inputs: []
+outputs: []
+# Calls use system, operation, access (read/write) and auth pattern.
+external_calls: []
+determinism: unknown
+idempotent: unknown
+side_effects: unknown
+# Gates use when, who and action (approve/review/sign-off).
+human_gates: []
+evidence_and_audit: []
+failure_modes: []
+runtime_needs:
+  network: []
+  tools: []
+  max_duration: unknown
+implementation:
+  type: unknown
+  repository: null
+  path: null
+  revision: null
+execution:
+  mode: unknown
+  identity_type: unknown
+  requires_interaction: unknown
+  retry_safe: unknown
+automation:
+  readiness: unassessed
+  blockers: []
+  prerequisites: []
+open_questions:
+  - "Open question: Which inputs, side effects and runtime assumptions are confirmed?"

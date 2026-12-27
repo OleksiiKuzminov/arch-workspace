@@ -1,0 +1,46 @@
+id: check-release
+name: Review candidate build
+owner: Example release team
+status: draft
+last-reviewed: 2026-12-25
+source_refs: [{id: DEMO-1, revision: "1"}]
+facts: {register.review.access: read}
+workflow_refs: [release-check]
+requirement_refs: [req-review]
+review-interval-days: 90
+system_refs: [register]
+integration_refs: [register-read]
+decision_refs: [ADR-0001]
+trigger: on-demand
+inputs:
+  - {name: candidate, source: coordinator, schema: product and build IDs}
+outputs:
+  - {name: finding, format: advisory record}
+external_calls:
+  - {system: register, operation: read review, access: read, auth: interactive session}
+determinism: deterministic
+idempotent: unknown
+side_effects: no writes to the register
+human_gates:
+  - {when: after finding, who: release owner, action: review}
+evidence_and_audit: [record reference, product and build, request ID]
+failure_modes: [denied read stops execution, missing record is inconclusive]
+runtime_needs:
+  network: [register]
+  tools: [browser]
+  max_duration: unknown
+implementation:
+  type: manual
+  repository: null
+  path: null
+  revision: null
+execution:
+  mode: interactive
+  identity_type: personal
+  requires_interaction: true
+  retry_safe: unknown
+automation:
+  readiness: adapter-required
+  blockers: [Q1]
+  prerequisites: [fixture replay, workload identity]
+open_questions: ["Open question: Q1 in docs/open-questions.md"]

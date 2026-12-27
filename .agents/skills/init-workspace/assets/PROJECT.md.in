@@ -1,0 +1,15 @@
+# Project instructions
+
+Read [AGENTS.md](AGENTS.md) first. Use [workspace.yaml](workspace.yaml) for confirmed settings and pending topics. This page supplements the shared rules.
+
+## Scope and decision boundaries
+
+See [context](docs/context.md), [stakeholders](docs/stakeholders.md) and [open questions](docs/open-questions.md).
+
+## Working conventions
+
+Record the agreed documentation, review and delivery practices here.
+
+## Sources and tools
+
+Use the [source register](docs/sources.md) and [tool matrix](docs/tooling.md). Follow the [initial work plan](docs/plan.md).

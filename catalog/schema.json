@@ -1,0 +1,613 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.invalid/arch-workspace/catalog/schema.json",
+  "title": "Capability catalog entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "owner",
+    "status",
+    "last-reviewed",
+    "source_refs",
+    "workflow_refs",
+    "system_refs",
+    "integration_refs",
+    "decision_refs",
+    "trigger",
+    "inputs",
+    "outputs",
+    "external_calls",
+    "determinism",
+    "idempotent",
+    "side_effects",
+    "human_gates",
+    "evidence_and_audit",
+    "failure_modes",
+    "runtime_needs",
+    "implementation",
+    "execution",
+    "automation",
+    "open_questions"
+  ],
+  "properties": {
+    "id": {
+      "$ref": "#/definitions/id"
+    },
+    "name": {
+      "$ref": "#/definitions/text"
+    },
+    "owner": {
+      "$ref": "#/definitions/text"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "reviewed",
+        "approved",
+        "retired"
+      ]
+    },
+    "last-reviewed": {
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "date"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_refs": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/definitions/text"
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "revision"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/definitions/id"
+              },
+              "revision": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          }
+        ]
+      },
+      "uniqueItems": true
+    },
+    "workflow_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "system_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "integration_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "decision_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "trigger": {
+      "enum": [
+        "unknown",
+        "on-demand",
+        "on-change",
+        "scheduled"
+      ]
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "source",
+          "schema"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/definitions/text"
+          },
+          "source": {
+            "$ref": "#/definitions/text"
+          },
+          "schema": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "format"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/definitions/text"
+          },
+          "format": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "external_calls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "system",
+          "operation",
+          "access",
+          "auth"
+        ],
+        "properties": {
+          "system": {
+            "$ref": "#/definitions/id"
+          },
+          "operation": {
+            "$ref": "#/definitions/text"
+          },
+          "access": {
+            "enum": [
+              "read",
+              "write"
+            ]
+          },
+          "auth": {
+            "$ref": "#/definitions/text"
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "determinism": {
+      "enum": [
+        "unknown",
+        "deterministic",
+        "llm-judged",
+        "mixed"
+      ]
+    },
+    "idempotent": {
+      "enum": [
+        true,
+        false,
+        "unknown"
+      ]
+    },
+    "side_effects": {
+      "$ref": "#/definitions/text"
+    },
+    "human_gates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "when",
+          "who",
+          "action"
+        ],
+        "properties": {
+          "when": {
+            "$ref": "#/definitions/text"
+          },
+          "who": {
+            "$ref": "#/definitions/text"
+          },
+          "action": {
+            "enum": [
+              "approve",
+              "review",
+              "sign-off"
+            ]
+          }
+        }
+      },
+      "uniqueItems": true
+    },
+    "evidence_and_audit": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/text"
+      },
+      "uniqueItems": true
+    },
+    "failure_modes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/text"
+      },
+      "uniqueItems": true
+    },
+    "runtime_needs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network",
+        "tools",
+        "max_duration"
+      ],
+      "properties": {
+        "network": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/text"
+          },
+          "uniqueItems": true
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/text"
+          },
+          "uniqueItems": true
+        },
+        "max_duration": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    },
+    "implementation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "repository",
+        "path",
+        "revision"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/definitions/text"
+        },
+        "repository": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/text"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "identity_type",
+        "requires_interaction",
+        "retry_safe"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "unknown",
+            "interactive",
+            "unattended",
+            "hybrid"
+          ]
+        },
+        "identity_type": {
+          "$ref": "#/definitions/text"
+        },
+        "requires_interaction": {
+          "enum": [
+            true,
+            false,
+            "unknown"
+          ]
+        },
+        "retry_safe": {
+          "enum": [
+            true,
+            false,
+            "unknown"
+          ]
+        }
+      }
+    },
+    "automation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "readiness",
+        "blockers",
+        "prerequisites"
+      ],
+      "properties": {
+        "readiness": {
+          "enum": [
+            "unassessed",
+            "manual-only",
+            "adapter-required",
+            "pilot-ready",
+            "production-ready"
+          ]
+        },
+        "blockers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/text"
+          },
+          "uniqueItems": true
+        },
+        "prerequisites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/text"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/text"
+      },
+      "uniqueItems": true
+    },
+    "review-interval-days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "requirement_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "spike_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "review_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "design_refs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/id"
+      },
+      "uniqueItems": true
+    },
+    "facts": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/definitions/text"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "enum": [
+              "reviewed",
+              "approved"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "last-reviewed": {
+            "type": "string"
+          },
+          "source_refs": {
+            "type": "array",
+            "minItems": 1
+          },
+          "workflow_refs": {
+            "type": "array",
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "automation": {
+            "type": "object",
+            "properties": {
+              "readiness": {
+                "enum": [
+                  "pilot-ready",
+                  "production-ready"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "status": {
+            "const": "approved"
+          },
+          "inputs": {
+            "type": "array",
+            "minItems": 1
+          },
+          "outputs": {
+            "type": "array",
+            "minItems": 1
+          },
+          "failure_modes": {
+            "type": "array",
+            "minItems": 1
+          },
+          "evidence_and_audit": {
+            "type": "array",
+            "minItems": 1
+          },
+          "open_questions": {
+            "type": "array",
+            "maxItems": 0
+          },
+          "automation": {
+            "type": "object",
+            "properties": {
+              "blockers": {
+                "type": "array",
+                "maxItems": 0
+              }
+            }
+          },
+          "external_calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "auth": {
+                  "type": "string",
+                  "not": {
+                    "type": "string",
+                    "pattern": "(?:^|[^A-Za-z0-9])(?:[Ii][Nn][Tt][Ee][Rr][Aa][Cc][Tt][Ii][Vv][Ee]|[Pp][Ee][Rr][Ss][Oo][Nn][Aa][Ll]|[Mm][Aa][Nn][Uu][Aa][Ll]|[Hh][Uu][Mm][Aa][Nn]|[Bb][Rr][Oo][Ww][Ss][Ee][Rr]|[Pp][Rr][Oo][Mm][Pp][Tt]|[Pp][Aa][Ss][Ss][Kk][Ee][Yy]|[Uu][Ss][Ee][Rr][\\s_-]+[Ss][Ee][Ss][Ss][Ii][Oo][Nn]|[Uu][Nn][Kk][Nn][Oo][Ww][Nn])(?:$|[^A-Za-z0-9])"
+                  }
+                }
+              }
+            }
+          },
+          "execution": {
+            "type": "object",
+            "properties": {
+              "requires_interaction": {
+                "const": false
+              },
+              "mode": {
+                "const": "unattended"
+              },
+              "identity_type": {
+                "type": "string",
+                "not": {
+                  "type": "string",
+                  "pattern": "(?:^|[^A-Za-z0-9])(?:[Pp][Ee][Rr][Ss][Oo][Nn][Aa][Ll]|[Ii][Nn][Tt][Ee][Rr][Aa][Cc][Tt][Ii][Vv][Ee]|[Hh][Uu][Mm][Aa][Nn]|[Uu][Ss][Ee][Rr]|[Ii][Nn][Dd][Ii][Vv][Ii][Dd][Uu][Aa][Ll]|[Bb][Rr][Oo][Ww][Ss][Ee][Rr]|[Dd][Ee][Ll][Ee][Gg][Aa][Tt][Ee][Dd]|[Uu][Nn][Kk][Nn][Oo][Ww][Nn])(?:$|[^A-Za-z0-9])"
+                }
+              },
+              "retry_safe": {
+                "type": "boolean"
+              }
+            }
+          },
+          "idempotent": {
+            "type": "boolean"
+          },
+          "implementation": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "not": {
+                  "type": "string",
+                  "pattern": "(?:^|[^A-Za-z0-9])(?:[Mm][Aa][Nn][Uu][Aa][Ll]|[Hh][Uu][Mm][Aa][Nn]|[Nn][Oo][Nn][Ee]|[Ii][Nn][Tt][Ee][Rr][Aa][Cc][Tt][Ii][Vv][Ee]|[Uu][Nn][Ii][Mm][Pp][Ll][Ee][Mm][Ee][Nn][Tt][Ee][Dd]|[Rr][Uu][Nn][Bb][Oo][Oo][Kk]|[Pp][Rr][Oo][Ss][Ee]|[Uu][Nn][Kk][Nn][Oo][Ww][Nn])(?:$|[^A-Za-z0-9])"
+                }
+              },
+              "repository": {
+                "$ref": "#/definitions/text"
+              },
+              "path": {
+                "$ref": "#/definitions/text"
+              },
+              "revision": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

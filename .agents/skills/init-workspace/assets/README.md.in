@@ -1,0 +1,66 @@
+# {{name}}
+
+Architecture workspace for this project. It holds approved summaries of workflows, systems, integrations and decisions, with shared instructions and skills for AI agents. It was created from the arch-workspace starter. [`.workspace-base.json`](.workspace-base.json) records the starter commit.
+
+## Where the project stands
+
+<!-- generated:start -->
+<!-- generated:end -->
+
+`npm run indexes` writes this summary from [`workspace.yaml`](workspace.yaml), the decisions, the [work plan](docs/plan.md) and the [open questions](docs/open-questions.md). Change it there.
+
+## What lives where
+
+| Path | Purpose |
+| --- | --- |
+| [`PROJECT.md`](PROJECT.md) and [`workspace.yaml`](workspace.yaml) | Project instructions, confirmed settings and onboarding progress |
+| [`AGENTS.md`](AGENTS.md) | Shared agent instructions. [`CLAUDE.md`](CLAUDE.md) imports them for Claude Code. |
+| [`docs/`](docs/index.md) | Context, requirements, workflows, systems, integrations and open questions |
+| [`architecture/`](architecture/README.md) | Decisions, designs, spikes and reviews |
+| [`catalog/`](catalog/README.md) | Capability entries for later automation |
+| [`templates/`](templates/) | Starting files for new documents |
+| [`viewer/`](viewer/README.md) | Optional site for reading the records on your computer |
+| [`.agents/skills/`](.agents/skills/) | Shared skills, linked into [`.claude/skills/`](.claude/skills/) for Claude Code |
+
+Open the repository root in your agent client. No MCP servers are enabled. Keep tokens in environment variables.
+
+## Guided onboarding
+
+Install the locked dependencies with `npm ci --ignore-scripts`, then ask your agent to use [init-workspace](.agents/skills/init-workspace/SKILL.md).
+
+| Mode | Prompt |
+| --- | --- |
+| Start or resume | “Use init-workspace in update mode. Interview me about the pending topics, then set up the context, tool recommendations and initial work plan.” |
+| Diagnose | “Use init-workspace in doctor mode. Report missing context, unresolved decisions and tool setup gaps without changing files.” |
+
+You can answer **unknown**, **skip** or **discover automatically**. Read the [classification rules](docs/glossary.md) before adding project details.
+
+## Working with agents
+
+| Task | Skills |
+| --- | --- |
+| Onboard, resume or diagnose the project | `init-workspace` |
+| Clarify scope and document the current process | `requirements-analysis`, `workflow-doc`, `system-card`, `integration-spec` |
+| Assess a candidate for automation | `catalog-entry`, `automation-readiness` |
+| Compare options and make a recommendation | `spike-research`, `rfc-writer`, `architecture-review`, `adr-writer` |
+| Review changes before merging | `impact-analysis`, `docs-review` |
+| Keep the workspace healthy and current | `workspace-health`, `knowledge-sync`, `workspace-upgrade` |
+
+To add a record by hand, run `npm run new -- <kind> <id> [--owner "<role>"]`. Kinds are `system`, `integration`, `workflow`, `requirement`, `spike`, `rfc`, `review`, `adr` and `capability`.
+
+## Read the records in a browser
+
+```bash
+npm run viewer
+```
+
+This starts the optional [documentation viewer](viewer/README.md) on your computer and opens it. It never changes a file. The first start installs the viewer's own packages.
+
+## Checks
+
+```bash
+npm run indexes
+npm run check
+```
+
+Run both after changing a document or capability, and commit the generated indexes with the change. See [workspace health](.agents/skills/workspace-health/references/maintenance.md) for the reports and [upgrades](.agents/skills/workspace-upgrade/references/upgrades.md) for taking a newer starter version.

@@ -1,0 +1,254 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Architecture project workspace",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "project",
+    "architect",
+    "ai_tools",
+    "architecture",
+    "governance",
+    "onboarding"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "phase",
+        "domain",
+        "objectives"
+      ],
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "phase": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "domain": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "objectives": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "architect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "responsibilities",
+        "deliverables"
+      ],
+      "properties": {
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "responsibilities": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        },
+        "deliverables": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "provider",
+          "alias"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+          },
+          "provider": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "alias": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "ai_tools": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documentation",
+        "diagrams",
+        "decisions",
+        "runtime",
+        "stack"
+      ],
+      "properties": {
+        "documentation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "diagrams": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "decisions": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "runtime": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "stack": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          }
+        }
+      }
+    },
+    "governance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "external_access",
+        "human_approval_required"
+      ],
+      "properties": {
+        "external_access": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "\\S"
+        },
+        "human_approval_required": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "priorities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$"
+      }
+    },
+    "onboarding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pending",
+        "skipped"
+      ],
+      "properties": {
+        "pending": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "project",
+              "role",
+              "stakeholders",
+              "architecture",
+              "sources",
+              "tools",
+              "constraints",
+              "conventions",
+              "priorities"
+            ]
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "project",
+              "role",
+              "stakeholders",
+              "architecture",
+              "sources",
+              "tools",
+              "constraints",
+              "conventions",
+              "priorities"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

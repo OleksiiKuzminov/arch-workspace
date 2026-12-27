@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant C as Coordinator
+    participant R as Register
+    participant O as Release owner
+    C->>R: Read product and build
+    alt Authorized
+        R-->>C: Review or missing record
+        C->>O: Finding and reference if available
+    else Access denied
+        R-->>C: Denied
+        C->>O: Execution error without finding
+    end

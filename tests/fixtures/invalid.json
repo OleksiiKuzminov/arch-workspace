@@ -1,0 +1,20 @@
+[
+  ["placeholder owner", "owner", "<role>"],
+  ["unknown system", "system_refs", ["ghost"]],
+  ["unknown integration", "integration_refs", ["ghost"]],
+  ["unknown decision", "decision_refs", ["ghost"]],
+  ["unknown workflow", "workflow_refs", ["ghost"]],
+  ["unknown retry behavior", "execution.retry_safe", "unknown"],
+  ["unreviewed draft", "status", "draft"],
+  ["obsolete ready status", "status", "ready"],
+  ["unresolved issue", "open_questions", ["Q1"]],
+  ["unresolved blocker", "automation.blockers", ["Q1"]],
+  ["interactive session", "execution.requires_interaction", true],
+  ["missing evidence", "evidence_and_audit", []],
+  ["mutable revision", "implementation.revision", "main"],
+  ["manual implementation", "implementation.type", "manual"],
+  ["personal identity", "execution.identity_type", "personal"],
+  ["interactive identity", "execution.identity_type", "interactive session"],
+  ["bad calendar date", "last-reviewed", "2026-02-29"],
+  ["missing inputs", "inputs", []]
+]
