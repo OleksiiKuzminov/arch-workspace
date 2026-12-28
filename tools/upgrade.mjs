@@ -119,7 +119,7 @@ function ignoreSatisfied(source, from, to, targetFile, hasBefore, hasAfter) {
 
 export function upgrade({project,repo,from,to,apply=false}) {
   if (!repo || !to || !(pin.test(to) || release.test(to))) {
-    throw Error('Supply the starter folder and a release tag or full commit SHA: --repo ../arch-workspace --to v2.3.0');
+    throw Error('Supply the starter folder and a release tag or full commit SHA: --repo ../arch-workspace --to v2.3.1');
   }
   let omitted;
   const target = fs.realpathSync.native(project);
