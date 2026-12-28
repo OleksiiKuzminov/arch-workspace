@@ -49,7 +49,8 @@ export function render(report) {
   if (!findings.length) lines.push('| All evaluated records | Clear | | | |');
   lines.push('','## Changed records and potential dependents','');
   for (const file of impact) lines.push('- '+link(file));
-  if (!impact.length) lines.push('No matched records or no comparison requested.');
+  if (report.untraced) lines.push('Not traced: the base commit is not in this clone.');
+  else if (!impact.length) lines.push('No matched records or no comparison requested.');
   lines.push('','The graph covers declared references and local document links. Review unstructured claims separately.');
   return lines.join('\n')+'\n';
 }
@@ -61,6 +62,13 @@ function comparison() {
   const sha = process.env.HEALTH_BASE;
   if (!sha || /^0+$/.test(sha)) return [];
   if (!/^[a-f0-9]{40}$/.test(sha)) throw Error('Expected a full base commit');
+  try {
+    execFileSync('git',['cat-file','-e',sha + '^{commit}'],{stdio:'ignore'});
+  } catch {
+    // A force push leaves CI with a base that the new history does not contain.
+    console.error('Base commit ' + sha + ' is not in this clone. Changed records were not traced.');
+    return null;
+  }
   return execFileSync('git',['diff','--name-only','--no-renames','-z',sha,'HEAD'],{encoding:'utf8'}).split('\0').filter(Boolean);
 }
 
@@ -94,13 +102,13 @@ export async function run(mode = 'health') {
   const changed = comparison();
   for (const p of projects) {
     const file = n => slash(path.join(p.root,n.rel));
-    const seeds = [...p.nodes.values()].filter(n=>changed.includes(file(n))).map(n=>n.id);
+    const seeds = [...p.nodes.values()].filter(n=>changed?.includes(file(n))).map(n=>n.id);
     for (const key of affected(p.edges,seeds)) impact.push(file(p.nodes.get(key)));
     findings.push(...p.findings.filter(f => mode === 'health' || mode === f.category));
   }
   findings.sort((a,b) => levels.indexOf(a.severity) - levels.indexOf(b.severity));
   const failed = findings.some(f=>f.severity==='error') || Object.values(checks).includes('failed');
-  const report = {today, status: failed ? 'failed' : 'passed', checks, findings, impact: [...new Set(impact)]};
+  const report = {today, status: failed ? 'failed' : 'passed', checks, findings, impact: [...new Set(impact)], ...(!changed && {untraced: true})};
   if (mode === 'graph' || mode === 'health') storeReport('dependencies.mmd',graph(projects));
   if (mode === 'health') {
     storeReport('health.md',render(report));

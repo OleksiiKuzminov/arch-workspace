@@ -96,7 +96,7 @@ These checks cannot establish whether a source is accurate or an approval is gen
 
 ## Maintenance and releases
 
-See [workspace health](.agents/skills/workspace-health/references/maintenance.md) and [upgrades](.agents/skills/workspace-upgrade/references/upgrades.md). Starter releases are tagged (`v2.3.0` is current); the version lives in [`starter.json`](starter.json) and is recorded in each project copy so upgrades know where it began.
+See [workspace health](.agents/skills/workspace-health/references/maintenance.md) and [upgrades](.agents/skills/workspace-upgrade/references/upgrades.md). Starter releases are tagged (`v2.3.1` is current); the version lives in [`starter.json`](starter.json) and is recorded in each project copy so upgrades know where it began.
 
 ## License
 

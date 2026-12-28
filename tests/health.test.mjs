@@ -230,6 +230,24 @@ test('failed health checks never leave previous passing JSON or graph reports in
   }
 });
 
+test('a base commit that a force push removed skips tracing and says so', t => {
+  const { dir } = workspace(t);
+  const git = (...args) => execFileSync('git',
+    ['-C', dir, '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...args]);
+  git('init', '-q');
+  git('add', '.');
+  git('commit', '-qm', 'rewritten history');
+  const missing = 'a'.repeat(40);
+  const result = spawnSync(process.execPath, ['tools/report.mjs'], {
+    cwd: dir, encoding: 'utf8', env: { ...process.env, HEALTH_BASE: missing }
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stderr, new RegExp('Base commit ' + missing + ' is not in this clone'));
+  const report = fs.readFileSync(path.join(dir, 'reports/health.md'), 'utf8');
+  assert.match(report, /Not traced: the base commit is not in this clone/);
+  assert.doesNotMatch(report, /No matched records/);
+});
+
 test('reports an ID that two people used for different questions or work items', t => {
   const dir = fixture(t);
   const file = path.join(dir, 'docs/open-questions.md');

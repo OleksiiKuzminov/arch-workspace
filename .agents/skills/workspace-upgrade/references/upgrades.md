@@ -8,8 +8,8 @@ Use an approved local Git checkout of the starter with both commits available. N
 
 ```bash
 git -C ../arch-workspace fetch --tags
-git -C ../arch-workspace checkout v2.3.0
-node ../arch-workspace/tools/upgrade.mjs --repo ../arch-workspace --to v2.3.0
+git -C ../arch-workspace checkout v2.3.1
+node ../arch-workspace/tools/upgrade.mjs --repo ../arch-workspace --to v2.3.1
 ```
 
 `--to` takes a release tag or a full commit SHA. The project records the commit. This runs the helper from the starter checkout, which must be at the reviewed target. The project's own `npm run workspace:upgrade` takes the same arguments but may be older than the target. A project made with `npm run workspace:create` already records its starting commit in `.workspace-base.json`. For any other copy add `--from ORIGINAL_SHA` the first time. Use the exact original starter revision. If it is unknown, establish the baseline with the owner before upgrading.
